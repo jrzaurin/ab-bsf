@@ -1,5 +1,5 @@
 import copy
-from typing import Any, Dict, Tuple
+from typing import Any
 
 import numpy as np
 
@@ -49,7 +49,7 @@ class DeltaNormal(ConjugateModel):
         self.magnitude = NormalInverseGamma(m_prior, a_prior_ig, b_prior_ig, w_prior)
 
     @property
-    def prior(self) -> Dict[str, Any]:
+    def prior(self) -> dict[str, Any]:
         return {
             "a_prior_beta": self.presence.prior["a_prior"],
             "b_prior_beta": self.presence.prior["b_prior"],
@@ -89,7 +89,7 @@ class DeltaNormal(ConjugateModel):
     def n_observations(self, statistics: Statistics) -> float:
         return statistics["totals"]
 
-    def observed(self, statistics: Statistics) -> Dict[str, Any]:
+    def observed(self, statistics: Statistics) -> dict[str, Any]:
         totals, non_zeros = statistics["totals"], statistics["non_zeros"]
         total_value = statistics["sum_values"]
         return {
@@ -131,7 +131,7 @@ class DeltaNormal(ConjugateModel):
     def _magnitude_mean(self, statistics: Statistics) -> float:
         return self.magnitude.posterior_mean(statistics)
 
-    def _parts(self, statistics: Statistics) -> Tuple[Statistics, Statistics]:
+    def _parts(self, statistics: Statistics) -> tuple[Statistics, Statistics]:
         """Statistics of the Beta part and of the Normal part."""
         non_zeros = statistics[self.count_key]
         sums, sums_2 = (statistics[key] for key in self.magnitude_keys)
@@ -204,7 +204,7 @@ class DeltaLognormal(DeltaNormal):
             "sum_logs_2": float((logs**2).sum()),
         }
 
-    def observed(self, statistics: Statistics) -> Dict[str, Any]:
+    def observed(self, statistics: Statistics) -> dict[str, Any]:
         totals, positives = statistics["totals"], statistics["positives"]
         total_value = statistics["sum_values"]
         return {

@@ -1,4 +1,4 @@
-from typing import Any, Dict
+from typing import Any
 
 import numpy as np
 
@@ -13,7 +13,7 @@ class _GammaModel(ConjugateModel):
     def __init__(self, a_prior: float = WEAK, b_prior: float = WEAK) -> None:
         if a_prior <= 0 or b_prior <= 0:
             raise ValueError("Both [a_prior, b_prior] have to be positive numbers.")
-        self.prior: Dict[str, Any] = {"a_prior": a_prior, "b_prior": b_prior}
+        self.prior: dict[str, Any] = {"a_prior": a_prior, "b_prior": b_prior}
 
     def validate(self, statistics: Statistics) -> None:
         if statistics["totals"] <= 0:
@@ -28,7 +28,7 @@ class _GammaModel(ConjugateModel):
     def n_observations(self, statistics: Statistics) -> float:
         return statistics["totals"]
 
-    def observed(self, statistics: Statistics) -> Dict[str, Any]:
+    def observed(self, statistics: Statistics) -> dict[str, Any]:
         totals, total_value = statistics["totals"], statistics["sum_values"]
         return {
             "totals": totals,

@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Literal, Optional, Tuple
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
@@ -16,16 +16,16 @@ __all__ = [
 ]
 
 Alternative = Literal["two-sided", "larger", "smaller"]
-Results = Dict[str, Dict[str, Any]]  # mostly floats; t_test_delta_lognormal adds str
+Results = dict[str, dict[str, Any]]  # mostly floats; t_test_delta_lognormal adds str
 
 
 def t_test(
     df: pd.DataFrame,
     target_col: str = "conversion",
     group_col: str = "group",
-    reference_group: Optional[str] = None,
-    agg_col: Optional[str] = None,
-    covariate_col: Optional[str] = None,
+    reference_group: str | None = None,
+    agg_col: str | None = None,
+    covariate_col: str | None = None,
     confidence_level: float = 0.95,
     alternative: Alternative = "two-sided",
     winsorization_method: Literal["pooled", "group"] = "pooled",
@@ -87,7 +87,7 @@ def t_test_delta_lognormal(
     df: pd.DataFrame,
     target_col: str = "revenue",
     group_col: str = "group",
-    reference_group: Optional[str] = None,
+    reference_group: str | None = None,
     confidence_level: float = 0.95,
     alternative: Alternative = "two-sided",
     bonferroni: bool = True,
@@ -243,7 +243,11 @@ def t_test_delta_lognormal(
             "which_significant": (
                 "both"
                 if sig_conv and sig_mag
-                else "conversion" if sig_conv else "magnitude" if sig_mag else "neither"
+                else "conversion"
+                if sig_conv
+                else "magnitude"
+                if sig_mag
+                else "neither"
             ),
         }
     return out
@@ -254,7 +258,7 @@ def t_test_did(
     target_col: str,
     target_pre_col: str,
     group_col: str = "group",
-    reference_group: Optional[str] = None,
+    reference_group: str | None = None,
     confidence_level: float = 0.95,
     alternative: Alternative = "two-sided",
     winsorization_method: Literal["pooled", "group"] = "pooled",
@@ -296,7 +300,7 @@ def t_test_did_log(
     target_col: str,
     target_pre_col: str,
     group_col: str = "group",
-    reference_group: Optional[str] = None,
+    reference_group: str | None = None,
     confidence_level: float = 0.95,
     alternative: Alternative = "two-sided",
     winsorization_method: Literal["pooled", "group"] = "pooled",
@@ -343,8 +347,8 @@ def t_test_did_regr(
     target_col: str,
     target_pre_col: str,
     group_col: str = "group",
-    reference_group: Optional[str] = None,
-    covariate_cols: Optional[List[str]] = None,
+    reference_group: str | None = None,
+    covariate_cols: list[str] | None = None,
     confidence_level: float = 0.95,
     winsorization_method: Literal["pooled", "group"] = "pooled",
     winsorize_lower: float = 0.0,
@@ -433,7 +437,7 @@ def t_test_did_regr(
 
 
 def _resolve_groups(
-    df: pd.DataFrame, group_col: str, reference_group: Optional[str]
+    df: pd.DataFrame, group_col: str, reference_group: str | None
 ) -> tuple:
     groups = sorted(df[group_col].unique())
     if reference_group is None:
@@ -464,7 +468,7 @@ def _p_value(t_stat: float, dof: float, alternative: Alternative) -> float:
 
 def _welch(
     xt: np.ndarray, xc: np.ndarray, confidence_level: float, alternative: Alternative
-) -> Dict[str, float]:
+) -> dict[str, float]:
     """Welch t-test of mean(xt) - mean(xc) with CI and Cohen's d."""
     nt, nc = len(xt), len(xc)
     if nt < 2 or nc < 2:
@@ -501,7 +505,7 @@ def _welch(
     }
 
 
-def _welch_row(w: Dict[str, float]) -> Dict[str, float]:
+def _welch_row(w: dict[str, float]) -> dict[str, float]:
     """The result row shared by ``t_test`` and ``t_test_delta_lognormal``."""
     return {
         "control_mean": w["mean_c"],
@@ -518,7 +522,7 @@ def _welch_row(w: Dict[str, float]) -> Dict[str, float]:
     }
 
 
-def _relative(w: Dict[str, float]) -> Dict[str, float]:
+def _relative(w: dict[str, float]) -> dict[str, float]:
     """Relative difference mean_t / mean_c - 1 with a delta-method CI (both
     means uncertain)."""
     mt, mc = w["mean_t"], w["mean_c"]
@@ -552,12 +556,12 @@ def _did_core(
     pre_col: str,
     group_col: str,
     ref: str,
-    others: List[str],
+    others: list[str],
     confidence_level: float,
     alternative: Alternative,
     log_space: bool,
 ) -> Results:
-    def arrays(g: str) -> Tuple[np.ndarray, np.ndarray]:
+    def arrays(g: str) -> tuple[np.ndarray, np.ndarray]:
         sub = dfc[dfc[group_col] == g]
         post, pre = sub[post_col].to_numpy(float), sub[pre_col].to_numpy(float)
         return (np.log(post), np.log(pre)) if log_space else (post, pre)

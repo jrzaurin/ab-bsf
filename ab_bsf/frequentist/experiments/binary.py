@@ -1,5 +1,3 @@
-from typing import Optional, Tuple
-
 import numpy as np
 from scipy.stats import norm
 
@@ -63,7 +61,7 @@ class BinaryFrequentistTest(BaseFrequentistTest):
         p1_observed_var: float,
         alpha: float = 0.05,
         power: float = 0.8,
-        n2: Optional[int] = None,
+        n2: int | None = None,
         ratio: float = 1.0,
         distribution: Distribution = "normal",
         test_type: TestType = "one_tail",
@@ -79,7 +77,7 @@ class BinaryFrequentistTest(BaseFrequentistTest):
         self.p1_observed_var = p1_observed_var
 
     @alias_params(p2=["target_conversion", "conversion_rate_2"])
-    def sample_size_given_power(self, p2: float) -> Tuple[int, int]:
+    def sample_size_given_power(self, p2: float) -> tuple[int, int]:
         """
         Sample sizes to detect ``p1 -> p2``.
 
@@ -107,7 +105,7 @@ class BinaryFrequentistTest(BaseFrequentistTest):
         control_sample_size="total_control_sample_size",
     )
     def power_given_sample_size(
-        self, p2: float, control_sample_size: Optional[int] = None
+        self, p2: float, control_sample_size: int | None = None
     ) -> float:
         """
         Power to detect ``p1 -> p2`` with the stored or given control size.
@@ -122,8 +120,8 @@ class BinaryFrequentistTest(BaseFrequentistTest):
 
     @alias_params(control_sample_size="total_control_sample_size")
     def minimum_detectable_effect(
-        self, control_sample_size: Optional[int] = None
-    ) -> Tuple[float, float]:
+        self, control_sample_size: int | None = None
+    ) -> tuple[float, float]:
         """
         Smallest upward lift detectable with ``power``: (relative MDE, p2_min).
 

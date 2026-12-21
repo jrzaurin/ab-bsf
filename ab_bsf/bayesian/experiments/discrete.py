@@ -1,5 +1,3 @@
-from typing import List
-
 import numpy as np
 
 from ab_bsf.bayesian.experiments.bayesian_test import BayesianTest
@@ -22,7 +20,7 @@ class DiscreteBayesianTest(BayesianTest):
         super().__init__(model)
 
     def add_variant_data_agg(
-        self, name: str, concentration: List[int], replace: bool = True
+        self, name: str, concentration: list[int], replace: bool = True
     ) -> None:
         """
         Add the count of each category (same order as the model's categories).

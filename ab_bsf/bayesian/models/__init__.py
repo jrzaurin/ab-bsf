@@ -6,8 +6,8 @@ from .gamma import GammaExponential, GammaPoisson
 from .normal_inverse_gamma import NormalInverseGamma
 
 __all__ = [
-    "ConjugateModel",
     "BetaBernoulli",
+    "ConjugateModel",
     "DeltaLognormal",
     "DeltaNormal",
     "DirichletMultinomial",

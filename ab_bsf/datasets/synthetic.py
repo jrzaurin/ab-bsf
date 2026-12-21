@@ -6,18 +6,16 @@ Synthetic experiment data for examples and tests.
 take its place.)
 """
 
-from typing import Dict, Optional
-
 import numpy as np
 import pandas as pd
 
-__all__ = ["make_conversion_data", "make_revenue_data", "make_did_data"]
+__all__ = ["make_conversion_data", "make_did_data", "make_revenue_data"]
 
 
 def make_conversion_data(
     n_days: int = 28,
     base_rate: float = 0.12,
-    lifts: Optional[Dict[str, float]] = None,
+    lifts: dict[str, float] | None = None,
     users_per_day: int = 1000,
     day_sd: float = 0.15,
     seed: int = 0,

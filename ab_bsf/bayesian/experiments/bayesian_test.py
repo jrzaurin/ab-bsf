@@ -1,5 +1,5 @@
 import warnings
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import numpy as np
 
@@ -38,10 +38,10 @@ class BayesianTest:
 
     def __init__(self, model: ConjugateModel) -> None:
         self.model = model
-        self.data: Dict[str, Dict[str, Any]] = {}
+        self.data: dict[str, dict[str, Any]] = {}
 
     @property
-    def variant_names(self) -> List[str]:
+    def variant_names(self) -> list[str]:
         return list(self.data)
 
     def fit_priors(self, historical: Data) -> "BayesianTest":
@@ -56,10 +56,10 @@ class BayesianTest:
     def probabs_of_being_best(
         self,
         sim_count: int = 20000,
-        seed: Optional[int] = None,
+        seed: int | None = None,
         min_is_best: bool = False,
-        prior_fraction: Optional[float] = None,
-    ) -> Dict[str, float]:
+        prior_fraction: float | None = None,
+    ) -> dict[str, float]:
         """Probability of each variant being best."""
         return self._by_variant(
             estimate_probabilities, sim_count, seed, prior_fraction, min_is_best
@@ -68,10 +68,10 @@ class BayesianTest:
     def expected_loss(
         self,
         sim_count: int = 20000,
-        seed: Optional[int] = None,
+        seed: int | None = None,
         min_is_best: bool = False,
-        prior_fraction: Optional[float] = None,
-    ) -> Dict[str, float]:
+        prior_fraction: float | None = None,
+    ) -> dict[str, float]:
         """Expected loss of choosing each variant."""
         return self._by_variant(
             estimate_expected_loss, sim_count, seed, prior_fraction, min_is_best
@@ -80,10 +80,10 @@ class BayesianTest:
     def credible_intervals(
         self,
         sim_count: int = 20000,
-        seed: Optional[int] = None,
+        seed: int | None = None,
         interval_alpha: float = 0.95,
-        prior_fraction: Optional[float] = None,
-    ) -> Dict[str, List[float]]:
+        prior_fraction: float | None = None,
+    ) -> dict[str, list[float]]:
         """Credible interval of each variant's metric."""
         return self._by_variant(
             estimate_credible_intervals, sim_count, seed, prior_fraction, interval_alpha
@@ -92,13 +92,13 @@ class BayesianTest:
     def evaluate(
         self,
         sim_count: int = 20000,
-        seed: Optional[int] = None,
+        seed: int | None = None,
         min_is_best: bool = False,
         interval_alpha: float = 0.95,
-        reference: Optional[str] = None,
+        reference: str | None = None,
         return_samples: bool = True,
-        prior_fraction: Optional[float] = None,
-    ) -> List[Dict[str, Any]]:
+        prior_fraction: float | None = None,
+    ) -> list[dict[str, Any]]:
         """
         Evaluate the experiment.
 
@@ -127,7 +127,7 @@ class BayesianTest:
         statistics = list(self.data.values())
 
         observed = [self.model.observed(s) for s in statistics]
-        columns: Dict[str, List[Any]] = {"variant": self.variant_names}
+        columns: dict[str, list[Any]] = {"variant": self.variant_names}
         columns.update({key: [row[key] for row in observed] for key in observed[0]})
         columns["posterior_mean"] = [
             round(model.posterior_mean(s), 5) for s in statistics
@@ -150,7 +150,7 @@ class BayesianTest:
     def delete_variant(self, name: str) -> None:
         """Delete a variant and all its data."""
         if not isinstance(name, str):
-            raise ValueError("Variant name has to be a string.")
+            raise TypeError("Variant name has to be a string.")
         if name not in self.data:
             warnings.warn(
                 f"Nothing to be deleted. Variant {name} is not in experiment."
@@ -158,9 +158,9 @@ class BayesianTest:
         else:
             del self.data[name]
 
-    def _store(self, name: str, statistics: Dict[str, Any], replace: bool) -> None:
+    def _store(self, name: str, statistics: dict[str, Any], replace: bool) -> None:
         if not isinstance(name, str):
-            raise ValueError("Variant name has to be a string.")
+            raise TypeError("Variant name has to be a string.")
         self.model.validate(statistics)
         if name not in self.data:
             self.data[name] = statistics
@@ -178,7 +178,7 @@ class BayesianTest:
             for key, value in statistics.items():
                 self.data[name][key] = self.data[name][key] + value
 
-    def _weighted_model(self, prior_fraction: Optional[float]) -> ConjugateModel:
+    def _weighted_model(self, prior_fraction: float | None) -> ConjugateModel:
         if prior_fraction is None:
             return self.model
         if prior_fraction <= 0:
@@ -189,7 +189,7 @@ class BayesianTest:
         return self.model.weighted(prior_fraction * mean_n)
 
     def _posterior_samples(
-        self, model: ConjugateModel, sim_count: int, seed: Optional[int]
+        self, model: ConjugateModel, sim_count: int, seed: int | None
     ) -> np.ndarray:
         """Posterior draws of each variant's metric, shape (n_variants, sim_count)."""
         rng = np.random.default_rng(seed)
@@ -201,8 +201,8 @@ class BayesianTest:
         self,
         estimate,
         sim_count: int,
-        seed: Optional[int],
-        prior_fraction: Optional[float],
+        seed: int | None,
+        prior_fraction: float | None,
         *args,
     ) -> dict:
         if not self.data:
@@ -211,7 +211,7 @@ class BayesianTest:
         samples = self._posterior_samples(model, sim_count, seed)
         return dict(zip(self.variant_names, estimate(samples, *args)))
 
-    def _reference_idx(self, reference: Optional[str]) -> int:
+    def _reference_idx(self, reference: str | None) -> int:
         if reference is None:
             return 0
         if reference not in self.data:

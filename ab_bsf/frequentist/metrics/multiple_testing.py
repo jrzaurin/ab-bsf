@@ -1,6 +1,6 @@
 """Multiple-comparison corrections for results dicts (several arms or many KPIs)."""
 
-from typing import Dict, Literal
+from typing import Literal
 
 from statsmodels.stats.multitest import multipletests
 
@@ -8,11 +8,11 @@ __all__ = ["adjust_p_values"]
 
 
 def adjust_p_values(
-    results: Dict[str, Dict[str, float]],
+    results: dict[str, dict[str, float]],
     p_value_key: str = "p_values",
     method: Literal["bonferroni", "holm", "fdr_bh"] = "holm",
     alpha: float = 0.05,
-) -> Dict[str, Dict[str, float]]:
+) -> dict[str, dict[str, float]]:
     """
     Add ``<p_value_key>_adjusted`` and ``reject`` to every comparison in a
     results dict (e.g. from ``t_test``). Use "holm" to control the family-wise

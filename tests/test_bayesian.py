@@ -20,7 +20,7 @@ from ab_bsf.bayesian.models import (
 
 def prob_b_beats_a(a1, b1, a2, b2):
     """Exact P(theta_B > theta_A) for independent Betas by numerical integration."""
-    f = lambda x: stats.beta.pdf(x, a2, b2) * stats.beta.cdf(x, a1, b1)  # noqa: E731
+    f = lambda x: stats.beta.pdf(x, a2, b2) * stats.beta.cdf(x, a1, b1)
     return integrate.quad(f, 0, 1, limit=200)[0]
 
 

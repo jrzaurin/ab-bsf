@@ -1,4 +1,4 @@
-from typing import Any, Dict
+from typing import Any
 
 import numpy as np
 
@@ -24,7 +24,7 @@ class BetaBernoulli(ConjugateModel):
     def __init__(self, a_prior: float = JEFFREYS, b_prior: float = JEFFREYS) -> None:
         if a_prior <= 0 or b_prior <= 0:
             raise ValueError("Both [a_prior, b_prior] have to be positive numbers.")
-        self.prior: Dict[str, Any] = {"a_prior": a_prior, "b_prior": b_prior}
+        self.prior: dict[str, Any] = {"a_prior": a_prior, "b_prior": b_prior}
 
     def summarize(self, data: Data) -> Statistics:
         x = np.asarray(data)
@@ -65,7 +65,7 @@ class BetaBernoulli(ConjugateModel):
     def n_observations(self, statistics: Statistics) -> float:
         return statistics["totals"]
 
-    def observed(self, statistics: Statistics) -> Dict[str, Any]:
+    def observed(self, statistics: Statistics) -> dict[str, Any]:
         totals, positives = statistics["totals"], statistics["positives"]
         return {
             "totals": totals,

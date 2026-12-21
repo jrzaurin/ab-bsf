@@ -1,5 +1,3 @@
-from typing import Dict, Optional
-
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
@@ -8,8 +6,8 @@ from scipy import stats
 
 __all__ = [
     "fixed_effects_linear_regression",
-    "mixed_effects_linear_regression",
     "fixed_effects_logistic_regression",
+    "mixed_effects_linear_regression",
     "mixed_effects_logistic_regression",
     "summarise_treatment_effects",
 ]
@@ -19,7 +17,7 @@ def _group_term(group_col: str, reference: str) -> str:
     return f"C({group_col}, Treatment('{reference}'))"
 
 
-def _reference(df: pd.DataFrame, group_col: str, reference_group: Optional[str]) -> str:
+def _reference(df: pd.DataFrame, group_col: str, reference_group: str | None) -> str:
     groups = sorted(df[group_col].unique())
     ref = reference_group or ("control" if "control" in groups else groups[0])
     if ref not in groups:
@@ -32,8 +30,8 @@ def fixed_effects_linear_regression(
     temporal_col: str = "time_int",
     metric_col: str = "revenue",
     group_col: str = "group",
-    reference_group: Optional[str] = None,
-    cluster_col: Optional[str] = None,
+    reference_group: str | None = None,
+    cluster_col: str | None = None,
 ):
     """
     Fixed effects: one dummy per time bucket, removes every bucket-specific
@@ -72,7 +70,7 @@ def mixed_effects_linear_regression(
     temporal_col: str = "time_int",
     metric_col: str = "revenue",
     group_col: str = "group",
-    reference_group: Optional[str] = None,
+    reference_group: str | None = None,
 ):
     """
     Mixed effects: bucket intercepts ~ N(0, s^2), partial pooling. Best with
@@ -110,7 +108,7 @@ def fixed_effects_logistic_regression(
     temporal_col: str = "time_int",
     metric_col: str = "conversion",
     group_col: str = "group",
-    reference_group: Optional[str] = None,
+    reference_group: str | None = None,
     cluster_by_time: bool = True,
 ):
     """
@@ -147,7 +145,7 @@ def mixed_effects_logistic_regression(
     temporal_col: str = "time_int",
     metric_col: str = "conversion",
     group_col: str = "group",
-    reference_group: Optional[str] = None,
+    reference_group: str | None = None,
 ):
     """
     Logistic GLMM ``logit(p) ~ group + (1 | time)``.
@@ -182,7 +180,7 @@ def mixed_effects_logistic_regression(
 
 def summarise_treatment_effects(
     result, group_col: str = "group", confidence_level: float = 0.95
-) -> Dict[str, Dict[str, float]]:
+) -> dict[str, dict[str, float]]:
     """
     Pull ``{"<group>": {"estimate", "ci_lower", "ci_upper", "p_value"}}`` out of any
     result returned above. For logistic models the estimate is a log odds ratio and
@@ -190,7 +188,7 @@ def summarise_treatment_effects(
     ``prob_positive`` (posterior P(effect > 0)).
     """
     alpha = 1 - confidence_level
-    out: Dict[str, Dict[str, float]] = {}
+    out: dict[str, dict[str, float]] = {}
     is_logit = False
 
     if hasattr(result, "fe_mean"):  # BinomialBayesMixedGLM

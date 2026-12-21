@@ -1,18 +1,16 @@
-from typing import List
-
 import numpy as np
 
 __all__ = [
-    "estimate_probabilities",
-    "estimate_expected_loss",
     "estimate_credible_intervals",
-    "estimate_relative_differences",
+    "estimate_expected_loss",
+    "estimate_probabilities",
     "estimate_relative_credible_intervals",
+    "estimate_relative_differences",
 ]
 
 
 # Summaries of posterior draws
-def estimate_probabilities(data: np.ndarray, min_is_best: bool = False) -> List[float]:
+def estimate_probabilities(data: np.ndarray, min_is_best: bool = False) -> list[float]:
     """P(variant is best) for each row of ``data``."""
     data = np.asarray(data)
     best = np.argmin(data, axis=0) if min_is_best else np.argmax(data, axis=0)
@@ -20,7 +18,7 @@ def estimate_probabilities(data: np.ndarray, min_is_best: bool = False) -> List[
     return [float(x) for x in np.round(counts / data.shape[1], 7)]
 
 
-def estimate_expected_loss(data: np.ndarray, min_is_best: bool = False) -> List[float]:
+def estimate_expected_loss(data: np.ndarray, min_is_best: bool = False) -> list[float]:
     """E[best - variant] (or E[variant - best] when min_is_best) for each row."""
     data = np.asarray(data)
     best = np.min(data, axis=0) if min_is_best else np.max(data, axis=0)
@@ -29,7 +27,7 @@ def estimate_expected_loss(data: np.ndarray, min_is_best: bool = False) -> List[
 
 def estimate_credible_intervals(
     data: np.ndarray, alpha: float = 0.95
-) -> List[List[float]]:
+) -> list[list[float]]:
     """Equal-tailed credible interval of probability ``alpha`` for each row."""
     if not 0 <= alpha <= 1:
         raise ValueError(
@@ -41,7 +39,7 @@ def estimate_credible_intervals(
 
 def estimate_relative_differences(
     data: np.ndarray, reference_idx: int = 0
-) -> List[float]:
+) -> list[float]:
     """
     Posterior mean of (variant - reference) / |reference| for each row
     (0 for the reference itself).
@@ -54,7 +52,7 @@ def estimate_relative_differences(
 
 def estimate_relative_credible_intervals(
     data: np.ndarray, reference_idx: int = 0, alpha: float = 0.95
-) -> List[List[float]]:
+) -> list[list[float]]:
     """Credible intervals for the relative difference vs the reference."""
     rel = _relative_draws(np.asarray(data, dtype=float), reference_idx)
     out = estimate_credible_intervals(rel, alpha)

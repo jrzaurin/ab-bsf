@@ -16,18 +16,18 @@ from .t_tests import (
 )
 
 __all__ = [
-    "winsorize",
+    "adjust_p_values",
     "cuped_adjustment",
+    "fixed_effects_linear_regression",
+    "fixed_effects_logistic_regression",
+    "mixed_effects_linear_regression",
+    "mixed_effects_logistic_regression",
     "prepare_data_for_analysis",
+    "summarise_treatment_effects",
     "t_test",
     "t_test_delta_lognormal",
     "t_test_did",
     "t_test_did_log",
     "t_test_did_regr",
-    "fixed_effects_linear_regression",
-    "mixed_effects_linear_regression",
-    "fixed_effects_logistic_regression",
-    "mixed_effects_logistic_regression",
-    "summarise_treatment_effects",
-    "adjust_p_values",
+    "winsorize",
 ]

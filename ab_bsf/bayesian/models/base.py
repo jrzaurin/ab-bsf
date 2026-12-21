@@ -1,10 +1,11 @@
 from abc import ABC, abstractmethod
-from typing import Any, Dict, Sequence, Union
+from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 
-Statistics = Dict[str, Any]
-Data = Union[Sequence[float], np.ndarray]
+Statistics = dict[str, Any]
+Data = Sequence[float] | np.ndarray
 
 
 class ConjugateModel(ABC):
@@ -39,7 +40,7 @@ class ConjugateModel(ABC):
         """Number of observations behind the statistics."""
 
     @abstractmethod
-    def observed(self, statistics: Statistics) -> Dict[str, Any]:
+    def observed(self, statistics: Statistics) -> dict[str, Any]:
         """Observed (data) columns reported by ``evaluate``, in display order."""
 
     @abstractmethod

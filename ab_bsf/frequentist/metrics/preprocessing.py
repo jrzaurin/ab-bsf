@@ -5,7 +5,7 @@ from typing import Literal
 import numpy as np
 import pandas as pd
 
-__all__ = ["winsorize", "cuped_adjustment", "prepare_data_for_analysis"]
+__all__ = ["cuped_adjustment", "prepare_data_for_analysis", "winsorize"]
 
 
 def winsorize(

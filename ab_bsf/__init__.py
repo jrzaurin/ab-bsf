@@ -10,4 +10,4 @@ ab_bsf: Bayesian and frequentist A/B testing.
 from . import bayesian, datasets, frequentist, utils
 
 __version__ = "0.2.0"
-__all__ = ["bayesian", "frequentist", "datasets", "utils", "__version__"]
+__all__ = ["__version__", "bayesian", "datasets", "frequentist", "utils"]

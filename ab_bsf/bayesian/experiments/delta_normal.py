@@ -1,5 +1,3 @@
-from typing import Optional
-
 from ab_bsf.bayesian.experiments.bayesian_test import BayesianTest
 from ab_bsf.bayesian.models import DeltaNormal
 
@@ -15,7 +13,7 @@ class DeltaNormalBayesianTest(BayesianTest):
     model : model with the prior shared by all variants (default: weak).
     """
 
-    def __init__(self, model: Optional[DeltaNormal] = None) -> None:
+    def __init__(self, model: DeltaNormal | None = None) -> None:
         super().__init__(model or DeltaNormal())
 
     def add_variant_data_agg(

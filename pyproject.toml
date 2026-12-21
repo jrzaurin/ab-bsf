@@ -19,12 +19,10 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=7",
-    "black",
-    "isort",
-    "flake8",
     "mypy",
     # needed by the Cursor/VS Code mypy extension when it runs from the project venv
     "vscode-common-python-lsp",
+    "ruff>=0.17.8",
 ]
 
 [tool.setuptools.packages.find]
@@ -34,9 +32,11 @@ include = ["ab_bsf*"]
 testpaths = ["tests", "ab_bsf"]
 addopts = "--doctest-modules"
 
-[tool.isort]
-profile = "black"
-skip = [".venv"]
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+extend-select = ["I", "T10"]  # import sorting + breakpoint warnings
 
 [tool.mypy]
 ignore_missing_imports = true

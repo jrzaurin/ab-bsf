@@ -1,5 +1,3 @@
-from typing import Optional
-
 from ab_bsf.bayesian.experiments.bayesian_test import BayesianTest
 from ab_bsf.bayesian.models import NormalInverseGamma
 
@@ -15,7 +13,7 @@ class NormalBayesianTest(BayesianTest):
     model : model with the prior shared by all variants (default: very weak).
     """
 
-    def __init__(self, model: Optional[NormalInverseGamma] = None) -> None:
+    def __init__(self, model: NormalInverseGamma | None = None) -> None:
         super().__init__(model or NormalInverseGamma())
 
     def add_variant_data_agg(

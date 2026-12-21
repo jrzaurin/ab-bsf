@@ -2,14 +2,14 @@
 
 import functools
 import inspect
-from typing import Callable, Dict, List, Union
+from collections.abc import Callable
 
 import numpy as np
 
 __all__ = ["alias_params", "check_list_lengths", "safe_divide"]
 
 
-def alias_params(**aliases: Union[str, List[str]]) -> Callable:
+def alias_params(**aliases: str | list[str]) -> Callable:
     """
     Let a function accept alternative names for some of its parameters.
 
@@ -25,7 +25,7 @@ def alias_params(**aliases: Union[str, List[str]]) -> Callable:
     >>> f(mean2=3)
     3
     """
-    alias_to_canonical: Dict[str, str] = {}
+    alias_to_canonical: dict[str, str] = {}
     for canonical, names in aliases.items():
         for name in [names] if isinstance(names, str) else names:
             alias_to_canonical[name] = canonical
@@ -54,7 +54,7 @@ def alias_params(**aliases: Union[str, List[str]]) -> Callable:
     return decorator
 
 
-def check_list_lengths(lists: List[List]) -> None:
+def check_list_lengths(lists: list[list]) -> None:
     """Raise if the given lists do not all have the same length."""
     it = iter(lists)
     the_len = len(next(it))

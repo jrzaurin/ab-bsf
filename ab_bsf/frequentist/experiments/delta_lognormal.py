@@ -1,5 +1,3 @@
-from typing import Optional, Tuple
-
 import numpy as np
 from scipy.stats import norm
 
@@ -101,7 +99,7 @@ class DeltaLognormalFrequentistTest(BaseFrequentistTest):
         p1: float,
         alpha: float = 0.05,
         power: float = 0.8,
-        n2: Optional[int] = None,
+        n2: int | None = None,
         ratio: float = 1.0,
         distribution: Distribution = "normal",
         test_type: TestType = "one_tail",
@@ -139,8 +137,8 @@ class DeltaLognormalFrequentistTest(BaseFrequentistTest):
 
     @alias_params(control_sample_size="total_control_sample_size")
     def minimum_detectable_effect(
-        self, control_sample_size: Optional[int] = None
-    ) -> Tuple[float, float]:
+        self, control_sample_size: int | None = None
+    ) -> tuple[float, float]:
         """
         Smallest relative lift on the overall mean detectable with ``power``,
         returned as (relative MDE, target overall mean).
@@ -173,7 +171,7 @@ class DeltaLognormalFrequentistTest(BaseFrequentistTest):
         return float(mde), float(self.p1 * (1 + mde))
 
     @alias_params(p2="target_overall_mean")
-    def sample_size_given_power(self, p2: float) -> Tuple[int, int]:
+    def sample_size_given_power(self, p2: float) -> tuple[int, int]:
         """
         Sizes so that *both* parts reach ``power`` for their share of the lift
         (see ``_split``). Each part is sized as in the other design classes,
@@ -221,7 +219,7 @@ class DeltaLognormalFrequentistTest(BaseFrequentistTest):
         p2="target_overall_mean", control_sample_size="total_control_sample_size"
     )
     def power_given_sample_size(
-        self, p2: float, control_sample_size: Optional[int] = None
+        self, p2: float, control_sample_size: int | None = None
     ) -> float:
         """
         Probability that at least one part is significant, with the lift split
@@ -253,7 +251,7 @@ class DeltaLognormalFrequentistTest(BaseFrequentistTest):
         """Significance level of each of the two tests."""
         return self.alpha_ / 2 if self.bonferroni_correction else self.alpha_
 
-    def _split(self, p2: float) -> Tuple[float, float]:
+    def _split(self, p2: float) -> tuple[float, float]:
         """
         New conversion rate and new mean among converters for an overall target p2.
 

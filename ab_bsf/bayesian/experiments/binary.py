@@ -1,5 +1,3 @@
-from typing import Optional
-
 from ab_bsf.bayesian.experiments.bayesian_test import BayesianTest
 from ab_bsf.bayesian.models import BetaBernoulli
 
@@ -27,7 +25,7 @@ class BinaryBayesianTest(BayesianTest):
     True
     """
 
-    def __init__(self, model: Optional[BetaBernoulli] = None) -> None:
+    def __init__(self, model: BetaBernoulli | None = None) -> None:
         super().__init__(model or BetaBernoulli())
 
     def add_variant_data_agg(

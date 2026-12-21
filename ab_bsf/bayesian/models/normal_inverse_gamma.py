@@ -1,4 +1,4 @@
-from typing import Any, Dict, Tuple
+from typing import Any
 
 import numpy as np
 
@@ -38,7 +38,7 @@ class NormalInverseGamma(ConjugateModel):
             raise ValueError(
                 "All priors of [a_ig, b_ig, w] have to be non-negative numbers."
             )
-        self.prior: Dict[str, Any] = {
+        self.prior: dict[str, Any] = {
             "m_prior": m_prior,
             "a_prior_ig": a_prior_ig,
             "b_prior_ig": b_prior_ig,
@@ -90,7 +90,7 @@ class NormalInverseGamma(ConjugateModel):
     def n_observations(self, statistics: Statistics) -> float:
         return statistics["totals"]
 
-    def observed(self, statistics: Statistics) -> Dict[str, Any]:
+    def observed(self, statistics: Statistics) -> dict[str, Any]:
         totals, total_value = statistics["totals"], statistics["sum_values"]
         return {
             "totals": totals,
@@ -100,7 +100,7 @@ class NormalInverseGamma(ConjugateModel):
 
     def posterior_parameters(
         self, statistics: Statistics
-    ) -> Tuple[float, float, float, float]:
+    ) -> tuple[float, float, float, float]:
         """Posterior ``(m, w, a, b)``, with ``w`` the posterior weight of the mean."""
         n, s, s2 = (
             statistics["totals"],
@@ -123,7 +123,7 @@ class NormalInverseGamma(ConjugateModel):
 
     def posterior_draws(
         self, statistics: Statistics, sim_count: int, rng: np.random.Generator
-    ) -> Tuple[np.ndarray, np.ndarray]:
+    ) -> tuple[np.ndarray, np.ndarray]:
         """Draws of ``(mu, sigma^2)`` from the posterior."""
         m_post, w_post, a_post, b_post = self.posterior_parameters(statistics)
         # numpy's gamma takes a scale, hence 1 / b_post

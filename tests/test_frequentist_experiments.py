@@ -86,7 +86,7 @@ def test_continuous_matches_statsmodels_normal(ratio):
 
 def test_continuous_unequal_std():
     t = ContinuousFrequentistTest(n1=100, mean1=100, std1=10, std2=30)
-    n1, n2 = t.sample_size_given_power(105)
+    n1, _ = t.sample_size_given_power(105)
     assert t.power_given_sample_size(105, n1) == pytest.approx(0.8, abs=0.005)
 
 

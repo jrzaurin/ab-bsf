@@ -1,5 +1,3 @@
-from typing import Optional
-
 from ab_bsf.bayesian.experiments.bayesian_test import BayesianTest
 from ab_bsf.bayesian.models import DeltaLognormal
 
@@ -16,7 +14,7 @@ class DeltaLognormalBayesianTest(BayesianTest):
         ``min_positive`` sets which values count as zeros.
     """
 
-    def __init__(self, model: Optional[DeltaLognormal] = None) -> None:
+    def __init__(self, model: DeltaLognormal | None = None) -> None:
         super().__init__(model or DeltaLognormal())
 
     def add_variant_data_agg(

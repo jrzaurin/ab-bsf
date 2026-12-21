@@ -1,5 +1,3 @@
-from typing import Optional
-
 from ab_bsf.bayesian.experiments.bayesian_test import BayesianTest
 from ab_bsf.bayesian.models import GammaExponential
 
@@ -17,7 +15,7 @@ class ExponentialBayesianTest(BayesianTest):
         on the rate).
     """
 
-    def __init__(self, model: Optional[GammaExponential] = None) -> None:
+    def __init__(self, model: GammaExponential | None = None) -> None:
         super().__init__(model or GammaExponential())
 
     def add_variant_data_agg(

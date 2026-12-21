@@ -28,9 +28,11 @@ test = BinaryBayesianTest()
 test.add_variant_data_agg("control", totals=1000, positives=110)
 test.add_variant_data_agg("treatment", totals=1000, positives=150)
 
-test.probabs_of_being_best(sim_count=20000, seed=1)   # {'control': 0.0038, 'treatment': 0.9962}
-test.evaluate(seed=1)    # one dict per variant: posterior_mean, credible_interval,
-                         # relative_difference, prob_being_best, expected_loss, ...
+test.probabs_of_being_best(
+    sim_count=20000, seed=1
+)  # {'control': 0.0038, 'treatment': 0.9962}
+test.evaluate(seed=1)  # one dict per variant: posterior_mean, credible_interval,
+# relative_difference, prob_being_best, expected_loss, ...
 ```
 
 Each experiment class pairs a likelihood with its conjugate model (in
@@ -64,10 +66,10 @@ you can re-evaluate with other fractions.
 from ab_bsf.frequentist.experiments import BinaryFrequentistTest
 
 design = BinaryFrequentistTest(n1=1000, p1=0.05, p1_observed_var=0.0475)
-design.sample_size_given_power(p2=0.10)                  # (235, 235)
-design.minimum_detectable_effect()                       # (relative MDE, p2_min) at n1
-design.test_duration(daily_observations=100, mde=0.3)    # dict, "duration_days": 17.0
-design.mde_given_duration(daily_observations=100, days=14)   # dict, "mde_relative": 0.41
+design.sample_size_given_power(p2=0.10)  # (235, 235)
+design.minimum_detectable_effect()  # (relative MDE, p2_min) at n1
+design.test_duration(daily_observations=100, mde=0.3)  # dict, "duration_days": 17.0
+design.mde_given_duration(daily_observations=100, days=14)  # dict, "mde_relative": 0.41
 ```
 
 `ContinuousFrequentistTest` and `DeltaLognormalFrequentistTest` expose the same
@@ -79,11 +81,11 @@ methods. Pass `n_variants` for a Bonferroni-corrected multi-arm design.
 from ab_bsf.datasets import make_conversion_data, make_did_data
 from ab_bsf.frequentist.metrics import t_test, t_test_did
 
-df = make_conversion_data()                              # synthetic data
+df = make_conversion_data()  # synthetic data
 t_test(df, "conversion")["treatment_vs_control"]
 # {'mean_differences': 0.0085, 'relative_difference': 0.0697, 'p_values': 0.0025, ...}
 
-t_test_did(make_did_data(), "post", "pre")               # per-user pre/post changes
+t_test_did(make_did_data(), "post", "pre")  # per-user pre/post changes
 ```
 
 Every frequentist analysis function returns
@@ -95,7 +97,7 @@ Every frequentist analysis function returns
 ```bash
 uv sync --extra dev
 uv run pytest            # unit tests and doctests
-uv run ./code_style.sh   # isort, black, flake8, mypy
+uv run ./code_style.sh   # ruff, mypy
 ```
 
 ## Acknowledgements

@@ -1,4 +1,5 @@
-from typing import Any, Dict, Optional, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 
@@ -34,7 +35,7 @@ class DirichletMultinomial(ConjugateModel):
     """
 
     def __init__(
-        self, categories: Sequence[float], prior: Optional[Sequence[float]] = None
+        self, categories: Sequence[float], prior: Sequence[float] | None = None
     ) -> None:
         if len(categories) < 2:
             raise ValueError("Need at least two categories.")
@@ -42,7 +43,7 @@ class DirichletMultinomial(ConjugateModel):
         if len(prior) != len(categories):
             raise ValueError("Prior needs one pseudo-count per category.")
         self.categories = list(categories)
-        self.prior: Dict[str, Any] = {"prior": list(prior)}
+        self.prior: dict[str, Any] = {"prior": list(prior)}
 
     def summarize(self, data: Data) -> Statistics:
         x = np.asarray(data)
@@ -69,7 +70,7 @@ class DirichletMultinomial(ConjugateModel):
     def n_observations(self, statistics: Statistics) -> float:
         return float(np.sum(statistics["concentration"]))
 
-    def observed(self, statistics: Statistics) -> Dict[str, Any]:
+    def observed(self, statistics: Statistics) -> dict[str, Any]:
         counts = np.asarray(statistics["concentration"])
         return {
             "concentration": dict(zip(self.categories, counts.tolist())),
