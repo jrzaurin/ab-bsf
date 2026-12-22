@@ -5,6 +5,8 @@ build/
 dist/
 .mypy_cache/
 .pytest_cache/
+.coverage
+coverage.xml
 .venv/
 venv/
 .DS_Store

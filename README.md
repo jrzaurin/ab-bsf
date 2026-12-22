@@ -11,7 +11,7 @@ friends.
 
 ## Installation
 
-Not on PyPI yet. From a clone of the repository (Python 3.10+):
+Not on PyPI yet. From a clone of the repository (Python 3.11+):
 
 ```bash
 pip install .            # or: uv sync --extra dev
