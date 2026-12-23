@@ -60,16 +60,20 @@ class DeltaLognormalFrequentistTest(BaseFrequentistTest):
       significant. At the sizes from ``sample_size_given_power`` this is
       therefore above ``power``.
 
-    Additional keyword arguments
-    ----------------------------
-    conversion_rate : float (required)
+    The other parameters are those of ``BaseFrequentistTest``.
+
+    Parameters
+    ----------
+    conversion_rate : float
         Baseline share of non-zero observations, ``p``.
-    mean_positive : float (required)
+    mean_positive : float
         Baseline mean among converters, ``m``. ``p1`` (also accepted as
         ``overall_mean``) must equal conversion_rate * mean_positive.
-    std_log : float
-        SD of log(values) among converters, ``sigma``. Or pass ``std_positive``
-        (raw-scale SD of the positives): it is converted assuming lognormality,
+    std_log : float, optional
+        SD of log(values) among converters, ``sigma``. Pass this or
+        ``std_positive``.
+    std_positive : float, optional
+        Raw-scale SD of the positives, converted assuming lognormality,
         ``sigma^2 = log(1 + (std_positive / mean_positive)^2)``.
     conversion_share : float, default 0.5
         How a target lift on the overall mean is split between the two parts,
@@ -97,38 +101,40 @@ class DeltaLognormalFrequentistTest(BaseFrequentistTest):
         self,
         n1: int,
         p1: float,
+        conversion_rate: float,
+        mean_positive: float,
+        std_log: float | None = None,
+        std_positive: float | None = None,
+        conversion_share: float = 0.5,
+        bonferroni_correction: bool = True,
         alpha: float = 0.05,
         power: float = 0.8,
         n2: int | None = None,
         ratio: float = 1.0,
         distribution: Distribution = "normal",
         test_type: TestType = "one_tail",
-        **kwargs,
+        n_variants: int | None = None,
     ):
         super().__init__(
-            n1, p1, alpha, power, n2, ratio, distribution, test_type, **kwargs
+            n1, p1, alpha, power, n2, ratio, distribution, test_type, n_variants
         )
-        ap = self.additional_params
-        for param in ("conversion_rate", "mean_positive"):
-            if param not in ap:
-                raise ValueError(f"{param} must be provided in kwargs")
-        self.conversion_rate = float(ap["conversion_rate"])
-        self.mean_positive = float(ap["mean_positive"])
+        self.conversion_rate = float(conversion_rate)
+        self.mean_positive = float(mean_positive)
         if not 0 < self.conversion_rate < 1:
             raise ValueError("conversion_rate must be strictly between 0 and 1")
         self.conversion_var = self.conversion_rate * (1 - self.conversion_rate)
-        if "std_log" in ap:
-            self.std_log = float(ap["std_log"])
-        elif "std_positive" in ap:
+        if std_log is not None:
+            self.std_log = float(std_log)
+        elif std_positive is not None:
             self.std_log = float(
-                np.sqrt(np.log(1 + (ap["std_positive"] / self.mean_positive) ** 2))
+                np.sqrt(np.log(1 + (std_positive / self.mean_positive) ** 2))
             )
         else:
             raise ValueError("Either std_log or std_positive must be provided")
-        self.conversion_share = float(ap.get("conversion_share", 0.5))
+        self.conversion_share = float(conversion_share)
         if not 0 <= self.conversion_share <= 1:
             raise ValueError("conversion_share must be in [0, 1]")
-        self.bonferroni_correction = bool(ap.get("bonferroni_correction", True))
+        self.bonferroni_correction = bonferroni_correction
         expected = self.conversion_rate * self.mean_positive
         if not np.isclose(self.p1, expected, rtol=0.01):
             raise ValueError(

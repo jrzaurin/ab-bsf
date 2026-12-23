@@ -35,13 +35,13 @@ class BinaryFrequentistTest(BaseFrequentistTest):
     - ``minimum_detectable_effect``: require ``z_stat = z_a + z_b``, and solve
       for ``p2``.
 
+    The other parameters are those of ``BaseFrequentistTest``.
+
     Parameters
     ----------
     p1_observed_var : float
         Empirical per-observation variance of the metric, required. It is used
         for both arms.
-    n_variants : int, optional
-        Number of arms including control (Bonferroni correction).
 
     Examples
     --------
@@ -65,14 +65,14 @@ class BinaryFrequentistTest(BaseFrequentistTest):
         ratio: float = 1.0,
         distribution: Distribution = "normal",
         test_type: TestType = "one_tail",
-        **kwargs,
+        n_variants: int | None = None,
     ):
         if not 0 < p1 < 1:
             raise ValueError("p1 must be a conversion rate strictly between 0 and 1")
         if p1_observed_var <= 0:
             raise ValueError("p1_observed_var must be positive")
         super().__init__(
-            n1, p1, alpha, power, n2, ratio, distribution, test_type, **kwargs
+            n1, p1, alpha, power, n2, ratio, distribution, test_type, n_variants
         )
         self.p1_observed_var = p1_observed_var
 

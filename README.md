@@ -95,9 +95,10 @@ Every frequentist analysis function returns
 ## Development
 
 ```bash
-uv sync --extra dev
+uv sync --all-extras
 uv run pytest            # unit tests and doctests
 uv run ./code_style.sh   # ruff, mypy
+uv run zensical serve    # docs at http://localhost:8000
 ```
 
 ## Acknowledgements

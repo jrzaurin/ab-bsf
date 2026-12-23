@@ -38,14 +38,14 @@ class ContinuousFrequentistTest(BaseFrequentistTest):
 
     Here ``p1`` is the control mean. It is also accepted as ``mean1``.
 
-    Additional keyword arguments
-    ----------------------------
-    std1 : float (required)
+    The other parameters are those of ``BaseFrequentistTest``.
+
+    Parameters
+    ----------
+    std1 : float
         Standard deviation of the metric in control.
     std2 : float, optional
         Standard deviation in treatment (defaults to std1).
-    n_variants : int, optional
-        Arms including control (Bonferroni correction).
 
     Examples
     --------
@@ -63,21 +63,21 @@ class ContinuousFrequentistTest(BaseFrequentistTest):
         self,
         n1: int,
         p1: float,
+        std1: float,
+        std2: float | None = None,
         alpha: float = 0.05,
         power: float = 0.8,
         n2: int | None = None,
         ratio: float = 1.0,
         distribution: Distribution = "normal",
         test_type: TestType = "one_tail",
-        **kwargs,
+        n_variants: int | None = None,
     ):
         super().__init__(
-            n1, p1, alpha, power, n2, ratio, distribution, test_type, **kwargs
+            n1, p1, alpha, power, n2, ratio, distribution, test_type, n_variants
         )
-        if "std1" not in self.additional_params:
-            raise ValueError("std1 must be provided in kwargs")
-        self.std1 = float(self.additional_params["std1"])
-        self.std2 = float(self.additional_params.get("std2", self.std1))
+        self.std1 = float(std1)
+        self.std2 = float(std1 if std2 is None else std2)
         if self.std1 <= 0 or self.std2 <= 0:
             raise ValueError("std1 and std2 must be positive")
 

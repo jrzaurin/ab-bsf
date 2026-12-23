@@ -31,10 +31,9 @@ class BaseFrequentistTest(ABC):
         Critical values from the normal or t distribution (power always uses the
         normal approximation for the non-centrality).
     test_type : "one_tail" | "two_tail"
-    **kwargs
-        Class-specific parameters, stored in ``self.additional_params``.
-        ``n_variants`` (total arms, including control) turns on Bonferroni
-        correction: ``alpha_ = alpha / (n_variants - 1)``; equal groups only.
+    n_variants : int, optional
+        Total arms, including control. Turns on Bonferroni correction,
+        ``alpha_ = alpha / (n_variants - 1)``; equal groups only.
     """
 
     def __init__(
@@ -47,7 +46,7 @@ class BaseFrequentistTest(ABC):
         ratio: float = 1.0,
         distribution: Distribution = "normal",
         test_type: TestType = "one_tail",
-        **kwargs: Any,
+        n_variants: int | None = None,
     ) -> None:
         if n1 <= 0:
             raise ValueError("n1 must be positive")
@@ -68,15 +67,14 @@ class BaseFrequentistTest(ABC):
         self.n2 = int(n2) if n2 is not None else round(n1 * ratio)
         self.distribution = distribution
         self.test_type = test_type
-        self.additional_params: dict[str, Any] = dict(kwargs)
+        self.n_variants = n_variants
 
-        if "n_variants" in kwargs:
-            self.n_variants = int(kwargs["n_variants"])
-            if self.n_variants < 2:
+        if n_variants is not None:
+            if n_variants < 2:
                 raise ValueError("n_variants must be at least 2")
             if self.n2 != self.n1 or ratio != 1.0:
                 raise ValueError("n_variants is not supported for non-equal groups")
-            self.alpha_ = alpha / (self.n_variants - 1)
+            self.alpha_ = alpha / (n_variants - 1)
         else:
             self.alpha_ = alpha
 
@@ -141,7 +139,7 @@ class BaseFrequentistTest(ABC):
         if daily_observations <= 0:
             raise ValueError("daily_observations must be positive")
         mde, target = self._target(mde)
-        if hasattr(self, "n_variants"):
+        if self.n_variants is not None:
             n_control, n_treatments = self.sample_size_given_power_multivariant(target)
             n_treatment = n_treatments[0]
         else:
@@ -236,7 +234,7 @@ class BaseFrequentistTest(ABC):
         return mde, self.p1 * (1 + mde)
 
     def _require_variants(self) -> None:
-        if not hasattr(self, "n_variants"):
+        if self.n_variants is None:
             raise ValueError(
                 "Pass n_variants=... when creating the test to use multivariant methods"
             )

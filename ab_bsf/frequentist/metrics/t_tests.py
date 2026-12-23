@@ -42,8 +42,15 @@ def t_test(
         each user counts once, or a day column to test daily means).
     covariate_col : str, optional
         Pre-experiment covariate; if given, CUPED is applied first.
-    winsorize_* : float, optional
-        Capping before the test (and before CUPED).
+    winsorization_method : {"pooled", "group"}, default "pooled"
+        "pooled" computes one pair of caps on all groups together, so every
+        group gets the same rule; "group" computes caps within each group.
+    winsorize_lower : float, default 0.0
+        Quantile in [0, 1] below which ``target_col`` is capped.
+    winsorize_upper : float, default 1.0
+        Quantile in [0, 1] above which ``target_col`` is capped. The defaults
+        (0, 1) leave the data unchanged. Capping runs before CUPED and
+        aggregation.
 
     Returns
     -------

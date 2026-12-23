@@ -166,8 +166,7 @@ class DeltaLognormal(DeltaNormal):
     Parameters
     ----------
     min_positive : values <= min_positive count as zeros, e.g. to drop dust
-    trades
-        that would otherwise create a second mode in log space.
+    trades that would otherwise create a second mode in log space.
     """
 
     count_key = "positives"
