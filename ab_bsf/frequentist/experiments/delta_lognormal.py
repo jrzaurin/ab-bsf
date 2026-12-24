@@ -108,7 +108,9 @@ class DeltaLognormalFrequentistTest(BaseFrequentistTest):
         two multiply back to $g$. ``1`` puts the whole lift on conversion, ``0``
         on magnitude.
     bonferroni_correction : bool, default True
-        Use ``alpha_ / 2`` for each part instead of ``alpha_``.
+        Correct for testing two parts (conversion and magnitude), using
+        ``alpha_ / 2`` for each. Independent of ``n_variants``, which corrects
+        for having several treatments.
 
     Examples
     --------
@@ -324,14 +326,35 @@ class DeltaLognormalFrequentistTest(BaseFrequentistTest):
     def mde_split_lift(
         self, control_sample_size: int | None = None
     ) -> tuple[float, float]:
-        """
+        r"""
         Smallest relative lift on the overall mean detectable with ``power`` when it
         is split between the parts according to ``conversion_share``, returned as
         (relative MDE, target overall mean).
 
-        This is the inverse of ``power_given_sample_size``: the lift at which the
-        probability that *at least one* part is significant equals ``power``. It has
-        no closed formula, so it is found numerically.
+        Assuming a $w$ = ``conversion_share``, a lift $MDE$ on the overall mean moves both
+        parts at once:
+
+        $$
+        c_2 = c_1 (1 + MDE)^w, \qquad m_2 = m_1 (1 + MDE)^{1 - w}
+        $$
+
+        so each part has its own $z_{stat}$:
+
+        $$
+        z_{conv} = \frac{c_2 - c_1}{SE_{conv}}, \qquad
+        z_{mag} = \frac{\log(m_2 / m_1)}{SE_{mag}}
+        $$
+
+        The MDE is the lift at which *at least one* part is significant with
+        probability ``power``, i.e. one minus the probability that both miss:
+
+        $$
+        1 - \Phi(z_\alpha - z_{conv}) \, \Phi(z_\alpha - z_{mag}) = \text{power}
+        $$
+
+        (one-tailed case). $MDE$ is inside both $\Phi$, so it cannot be isolated as
+        in ``minimum_detectable_effect`` and the equation is solved numerically. This
+        is the inverse of ``power_given_sample_size``.
 
         Parameters
         ----------
@@ -359,7 +382,8 @@ class DeltaLognormalFrequentistTest(BaseFrequentistTest):
 
     def _split(self, p2: float) -> tuple[float, float]:
         """
-        New conversion rate and new mean among converters for an overall target p2.
+        New conversion rate and new mean among converters for an overall target
+        p2.
 
         The overall growth ``p2 / p1`` is split multiplicatively:
         ``c2 = c1 * growth^share`` and ``m2 = m1 * growth^(1 - share)``.
