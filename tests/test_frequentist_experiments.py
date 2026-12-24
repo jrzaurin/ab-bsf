@@ -104,21 +104,34 @@ def test_alias_params():
 
 # ------------------------------------------------------------ delta-lognormal
 def test_delta_lognormal_validation():
-    with pytest.raises(ValueError):
-        DeltaLognormalFrequentistTest(
-            n1=1000, p1=20, conversion_rate=0.3, mean_positive=35, std_log=0.5
-        )
+    # with pytest.raises(ValueError):
+    #     DeltaLognormalFrequentistTest(
+    #         n1=1000, p1=20, conversion_rate=0.3, mean_positive=35, std_log=0.5
+    #     )
     t = DeltaLognormalFrequentistTest(
-        n1=1000, p1=10.5, conversion_rate=0.3, mean_positive=35, std_positive=18.6
+        n1=1000, conversion_rate=0.3, mean_positive=35, std_positive=18.6
     )
     assert t.std_log == pytest.approx(0.5, abs=0.01)
+
+
+@pytest.mark.parametrize("conversion_share", [0, 0.5, 1])
+def test_delta_lognormal_mde_split_lift_inverts_power(conversion_share):
+    t = DeltaLognormalFrequentistTest(
+        n1=5000,
+        conversion_rate=0.3,
+        mean_positive=35,
+        std_log=0.5,
+        conversion_share=conversion_share,
+    )
+    _, target = t.mde_split_lift()
+    assert t.power_given_sample_size(target) == pytest.approx(0.8)
 
 
 def test_delta_lognormal_sample_size_achieves_power_by_simulation():
     cr, sigma, mu = 0.3, 0.5, np.log(35) - 0.125
     t = DeltaLognormalFrequentistTest(
         n1=1000,
-        p1=0.3 * 35,
+        # p1=0.3 * 35,
         conversion_rate=cr,
         mean_positive=35,
         std_log=sigma,

@@ -185,7 +185,7 @@ def summarise_treatment_effects(
     Pull ``{"<group>": {"estimate", "ci_lower", "ci_upper", "p_value"}}`` out of any
     result returned above. For logistic models the estimate is a log odds ratio and
     ``odds_ratio`` is added. For the VB GLMM, ``p_value`` is replaced by
-    ``prob_positive`` (posterior P(effect > 0)).
+    ``prob_positive`` (posterior $P$(effect > 0)).
     """
     alpha = 1 - confidence_level
     out: dict[str, dict[str, float]] = {}

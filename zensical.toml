@@ -1,9 +1,11 @@
 [project]
-site_name = "ab_bsf"
+site_name = "ab-bsf"
 site_description = "Bayesian and frequentist A/B testing"
 site_url = "https://jrzaurin.github.io/ab-bsf/"
 repo_url = "https://github.com/jrzaurin/ab-bsf"
 repo_name = "jrzaurin/ab-bsf"
+# mkdocstrings sources at the project root are not tracked for rebuilds
+watch = ["ab_bsf"]
 nav = [
   { "Home" = "index.md" },
   { "Bayesian" = "bayesian.md" },
@@ -21,7 +23,24 @@ extra_javascript = [
   "https://unpkg.com/katex@0/dist/katex.min.js",
   "https://unpkg.com/katex@0/dist/contrib/auto-render.min.js",
 ]
-extra_css = ["https://unpkg.com/katex@0/dist/katex.min.css"]
+extra_css = [
+  "https://unpkg.com/katex@0/dist/katex.min.css",
+  "stylesheets/pump.css",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle = { icon = "lucide/sun", name = "Switch to dark mode" }
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle = { icon = "lucide/moon", name = "Switch to light mode" }
 
 [project.plugins.mkdocstrings.handlers.python]
 paths = ["."]

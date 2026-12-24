@@ -31,7 +31,7 @@ def two_groups(xc, xt):
 def test_t_test_matches_scipy_welch():
     rng = np.random.default_rng(0)
     xc, xt = rng.normal(10, 2, 300), rng.normal(10.5, 4, 500)
-    r = t_test(two_groups(xc, xt), "y")["treatment_vs_control"]
+    r = t_test(two_groups(xc, xt), "y", alternative="two-sided")["treatment_vs_control"]
     ref = stats.ttest_ind(xt, xc, equal_var=False)
     assert r["t_statistics"] == pytest.approx(ref.statistic)
     assert r["p_values"] == pytest.approx(ref.pvalue)
@@ -117,7 +117,7 @@ def test_delta_lognormal_parts_and_type_one_error():
 
 def test_did_family_agrees():
     df = make_did_data(n_per_group=3000, effect=3.0, seed=4)
-    a = t_test_did(df, "post", "pre")["treatment_vs_control"]
+    a = t_test_did(df, "post", "pre", alternative="two-sided")["treatment_vs_control"]
     manual = (
         df[df.group == "treatment"].eval("post - pre").mean()
         - df[df.group == "control"].eval("post - pre").mean()

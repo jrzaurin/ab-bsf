@@ -27,7 +27,7 @@ def t_test(
     agg_col: str | None = None,
     covariate_col: str | None = None,
     confidence_level: float = 0.95,
-    alternative: Alternative = "two-sided",
+    alternative: Alternative = "larger",
     winsorization_method: Literal["pooled", "group"] = "pooled",
     winsorize_lower: float = 0.0,
     winsorize_upper: float = 1.0,
@@ -42,6 +42,10 @@ def t_test(
         each user counts once, or a day column to test daily means).
     covariate_col : str, optional
         Pre-experiment covariate; if given, CUPED is applied first.
+    alternative : {"two-sided", "larger", "smaller"}, default "larger"
+        "larger" tests whether the treatment is above the control, so a drop is
+        never significant. The confidence intervals follow it: "larger" has no
+        upper limit (``inf``) and "smaller" no lower limit (``-inf``).
     winsorization_method : {"pooled", "group"}, default "pooled"
         "pooled" computes one pair of caps on all groups together, so every
         group gets the same rule; "group" computes caps within each group.
@@ -86,7 +90,7 @@ def t_test(
             confidence_level,
             alternative,
         )
-        out[f"{g}_vs_{ref}"] = _welch_row(w)
+        out[f"{g}_vs_{ref}"] = _welch_row(w, confidence_level, alternative)
     return out
 
 
@@ -96,7 +100,7 @@ def t_test_delta_lognormal(
     group_col: str = "group",
     reference_group: str | None = None,
     confidence_level: float = 0.95,
-    alternative: Alternative = "two-sided",
+    alternative: Alternative = "larger",
     bonferroni: bool = True,
     min_positive: float = 0.0,
     winsorization_method: Literal["pooled", "group"] = "pooled",
@@ -175,7 +179,13 @@ def t_test_delta_lognormal(
             treatment_conversion * (1 - treatment_conversion) / n_treatment
             + control_conversion * (1 - control_conversion) / n_control
         )
-        z_crit = stats.norm.ppf(1 - alpha / 2)
+        conv_ci_lower, conv_ci_upper = _confidence_interval(
+            treatment_conversion - control_conversion,
+            se_unp,
+            np.inf,
+            confidence_level,
+            alternative,
+        )
 
         # Part 2: magnitude on log scale
         treatment_log_positives = np.log(treatment_values[treatment_converted])
@@ -214,16 +224,12 @@ def t_test_delta_lognormal(
         sig_conv = p_conv < alpha_part
         sig_mag = mag["p_values_magnitude"] < alpha_part
         out[f"{group}_vs_{ref}"] = {
-            **_welch_row(overall),
+            **_welch_row(overall, confidence_level, alternative),
             "conversion_control": float(control_conversion),
             "conversion_feature": float(treatment_conversion),
             "conversion_difference": float(treatment_conversion - control_conversion),
-            "conversion_ci_lower": float(
-                treatment_conversion - control_conversion - z_crit * se_unp
-            ),
-            "conversion_ci_upper": float(
-                treatment_conversion - control_conversion + z_crit * se_unp
-            ),
+            "conversion_ci_lower": conv_ci_lower,
+            "conversion_ci_upper": conv_ci_upper,
             "relative_diff_conversion": (
                 float(treatment_conversion / control_conversion - 1)
                 if control_conversion > 0
@@ -267,7 +273,7 @@ def t_test_did(
     group_col: str = "group",
     reference_group: str | None = None,
     confidence_level: float = 0.95,
-    alternative: Alternative = "two-sided",
+    alternative: Alternative = "larger",
     winsorization_method: Literal["pooled", "group"] = "pooled",
     winsorize_lower: float = 0.0,
     winsorize_upper: float = 1.0,
@@ -309,7 +315,7 @@ def t_test_did_log(
     group_col: str = "group",
     reference_group: str | None = None,
     confidence_level: float = 0.95,
-    alternative: Alternative = "two-sided",
+    alternative: Alternative = "larger",
     winsorization_method: Literal["pooled", "group"] = "pooled",
     winsorize_lower: float = 0.0,
     winsorize_upper: float = 1.0,
@@ -473,6 +479,22 @@ def _p_value(t_stat: float, dof: float, alternative: Alternative) -> float:
     raise ValueError("alternative must be 'two-sided', 'larger' or 'smaller'")
 
 
+def _confidence_interval(
+    estimate: float,
+    se: float,
+    dof: float,
+    confidence_level: float,
+    alternative: Alternative,
+) -> tuple[float, float]:
+    if alternative == "two-sided":
+        margin = stats.t.ppf((1 + confidence_level) / 2, dof) * se
+        return float(estimate - margin), float(estimate + margin)
+    margin = stats.t.ppf(confidence_level, dof) * se
+    if alternative == "larger":
+        return float(estimate - margin), float("inf")
+    return float("-inf"), float(estimate + margin)
+
+
 def _welch(
     xt: np.ndarray, xc: np.ndarray, confidence_level: float, alternative: Alternative
 ) -> dict[str, float]:
@@ -491,7 +513,9 @@ def _welch(
     )
     diff = mt - mc
     t_stat = diff / se if se > 0 else 0.0
-    t_crit = stats.t.ppf(1 - (1 - confidence_level) / 2, dof)
+    ci_lower, ci_upper = _confidence_interval(
+        diff, se, dof, confidence_level, alternative
+    )
     pooled_sd = np.sqrt(((nt - 1) * vt + (nc - 1) * vc) / (nt + nc - 2))
     return {
         "mean_t": float(mt),
@@ -505,14 +529,15 @@ def _welch(
         "dof": float(dof),
         "t": float(t_stat),
         "p": _p_value(t_stat, dof, alternative),
-        "t_crit": float(t_crit),
-        "ci_lower": float(diff - t_crit * se),
-        "ci_upper": float(diff + t_crit * se),
+        "ci_lower": ci_lower,
+        "ci_upper": ci_upper,
         "d": float(diff / pooled_sd) if pooled_sd > 0 else 0.0,
     }
 
 
-def _welch_row(w: dict[str, float]) -> dict[str, float]:
+def _welch_row(
+    w: dict[str, float], confidence_level: float, alternative: Alternative
+) -> dict[str, float]:
     """The result row shared by ``t_test`` and ``t_test_delta_lognormal``."""
     return {
         "control_mean": w["mean_c"],
@@ -520,7 +545,7 @@ def _welch_row(w: dict[str, float]) -> dict[str, float]:
         "mean_differences": w["diff"],
         "ci_lower": w["ci_lower"],
         "ci_upper": w["ci_upper"],
-        **_relative(w),
+        **_relative(w, confidence_level, alternative),
         "t_statistics": w["t"],
         "p_values": w["p"],
         "effect_sizes": w["d"],
@@ -529,7 +554,9 @@ def _welch_row(w: dict[str, float]) -> dict[str, float]:
     }
 
 
-def _relative(w: dict[str, float]) -> dict[str, float]:
+def _relative(
+    w: dict[str, float], confidence_level: float, alternative: Alternative
+) -> dict[str, float]:
     """Relative difference mean_t / mean_c - 1 with a delta-method CI (both
     means uncertain)."""
     mt, mc = w["mean_t"], w["mean_c"]
@@ -548,10 +575,13 @@ def _relative(w: dict[str, float]) -> dict[str, float]:
         if mt != 0
         else np.sqrt(w["var_t"] / w["n_t"]) / abs(mc)
     )
+    ci_lower, ci_upper = _confidence_interval(
+        ratio - 1, se, w["dof"], confidence_level, alternative
+    )
     return {
         "relative_difference": float(ratio - 1),
-        "relative_ci_lower": float(ratio - 1 - w["t_crit"] * se),
-        "relative_ci_upper": float(ratio - 1 + w["t_crit"] * se),
+        "relative_ci_lower": ci_lower,
+        "relative_ci_upper": ci_upper,
     }
 
 

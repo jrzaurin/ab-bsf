@@ -10,38 +10,48 @@ from ab_bsf.utils.utils import alias_params
 
 
 class ContinuousFrequentistTest(BaseFrequentistTest):
-    """
+    r"""
     Frequentist design for continuous metrics (revenue, time spent), comparing
     the means of control and treatment.
 
     The design rests on the normal approximation of the difference in means.
-    With ``n_c`` control and ``n_t = ratio * n_c`` treatment observations, and
-    standard deviations ``std1`` and ``std2`` (Welch-style, so they may differ):
+    With $n_c$ control and $n_t = r \, n_c$ treatment observations ($r$ is
+    ``ratio``), and standard deviations $\sigma_1$ (``std1``) and $\sigma_2$
+    (``std2``) (Welch-style, so they may differ):
 
-        SE = sqrt(std1^2 / n_c + std2^2 / n_t)
-        Z  = (mean2_hat - mean1_hat) / SE
+    $$
+    SE = \sqrt{\frac{\sigma_1^2}{n_c} + \frac{\sigma_2^2}{n_t}},
+    \qquad
+    Z = \frac{\hat{\mu}_2 - \hat{\mu}_1}{SE}
+    $$
 
-    Under H0 (no effect) ``Z ~ N(0, 1)``, and H0 is rejected when ``Z`` exceeds
-    the critical value ``z_a`` (see ``_z_alpha``). If the true means are ``p1``
-    and ``p2``, ``Z ~ N(z_stat, 1)`` with ``z_stat = (p2 - p1) / SE``, so
+    where $\hat{\mu}_1$ and $\hat{\mu}_2$ are the observed means. Under $H_0$ (no
+    effect) $Z \sim \mathcal{N}(0, 1)$, and $H_0$ is rejected when $Z$ exceeds the
+    critical value $z_\alpha$ ($z_{\alpha/2}$ if two-tailed). If the true means are
+    $\mu_1$ (``p1``) and $\mu_2$ (``p2``), $Z \sim \mathcal{N}(z_{stat}, 1)$ with
+    $z_{stat} = (\mu_2 - \mu_1) / SE$, so
 
-        power = P(Z > z_a) = 1 - Phi(z_a - z_stat)
+    $$
+    \text{power} = P(Z > z_\alpha) = 1 - \Phi(z_\alpha - z_{stat})
+    $$
 
-    (two-tailed tests add the opposite tail, ``Phi(-z_a - z_stat)``). The three
-    methods solve this one relation for different unknowns:
+    Two-tailed tests add the opposite tail, $\Phi(-z_{\alpha/2} - z_{stat})$. The
+    three methods solve this one relation for different unknowns:
 
-    - ``power_given_sample_size``: compute ``z_stat`` and evaluate the power.
-    - ``sample_size_given_power``: require ``z_stat = z_a + z_b``, with
-      ``z_b = Phi^-1(power)``, and solve for ``n_c``.
-    - ``minimum_detectable_effect``: require ``z_stat = z_a + z_b``, and solve
-      for the difference in means.
-
-    Here ``p1`` is the control mean. It is also accepted as ``mean1``.
+    - ``power_given_sample_size``: compute $z_{stat}$ and evaluate the power.
+    - ``sample_size_given_power``: require $z_{stat} = z_\alpha + z_\beta$, with
+      $z_\beta = \Phi^{-1}(\text{power})$, and solve for $n_c$.
+    - ``minimum_detectable_effect``: require $z_{stat} = z_\alpha + z_\beta$, and
+      solve for $\mu_2 - \mu_1$.
 
     The other parameters are those of ``BaseFrequentistTest``.
 
     Parameters
     ----------
+    n1 : int
+        Control sample size. Alias: ``n_control``.
+    p1 : float
+        Control mean. Alias: ``mean1``.
     std1 : float
         Standard deviation of the metric in control.
     std2 : float, optional
@@ -58,7 +68,7 @@ class ContinuousFrequentistTest(BaseFrequentistTest):
     3.0
     """
 
-    @alias_params(p1="mean1", n1=["n_control", "initial_control_sample_size"])
+    @alias_params(p1="mean1", n1="n_control")
     def __init__(
         self,
         n1: int,
@@ -85,51 +95,26 @@ class ContinuousFrequentistTest(BaseFrequentistTest):
         """Standard error of the difference in means."""
         return float(np.sqrt(self.std1**2 / n_c + self.std2**2 / n_t))
 
-    @alias_params(control_sample_size="total_control_sample_size")
-    def minimum_detectable_effect(
-        self, control_sample_size: int | None = None
-    ) -> tuple[float, float]:
-        """
-        Smallest upward lift detectable with ``power``: (relative MDE, mean2_min).
-
-        Solving ``(mean2 - p1) / SE = z_a + z_b`` for the difference gives
-
-            mean2 - p1 = (z_a + z_b) * SE
-
-        The relative MDE is that difference divided by ``p1``.
-        """
-        n_c, n_t = self._overwrite_sample_size(control_sample_size)
-        min_diff = (self._z_alpha(n_c, n_t) + norm.ppf(self.power)) * self._se(n_c, n_t)
-        mde = min_diff / self.p1 if self.p1 != 0 else float("inf")
-        return float(mde), float(self.p1 + min_diff)
-
-    @alias_params(p2="mean2", control_sample_size="total_control_sample_size")
-    def power_given_sample_size(
-        self, p2: float, control_sample_size: int | None = None
-    ) -> float:
-        """
-        Power to detect ``p1 -> p2`` with the stored or given control size.
-
-        ``z_stat = (p2 - p1) / SE`` is the effect measured in standard errors.
-        """
-        n_c, n_t = self._overwrite_sample_size(control_sample_size)
-        return self._power_from_z(
-            (p2 - self.p1) / self._se(n_c, n_t), self._z_alpha(n_c, n_t)
-        )
-
     @alias_params(p2="mean2")
     def sample_size_given_power(self, p2: float) -> tuple[int, int]:
-        """
-        Sample sizes to detect ``p1 -> p2``.
+        r"""
+        Sample sizes to detect a move from $\mu_1$ to $\mu_2$.
 
-        Substituting ``n_t = ratio * n_c`` in ``|p2 - p1| / SE = z_a + z_b`` gives
-        ``SE^2 = (std1^2 + std2^2 / ratio) / n_c``, hence
+        Substituting $n_t = r \, n_c$ in $|\mu_2 - \mu_1| / SE = z_\alpha + z_\beta$
+        gives $SE^2 = (\sigma_1^2 + \sigma_2^2 / r) / n_c$, hence
 
-            n_c = (z_a + z_b)^2 * (std1^2 + std2^2 / ratio) / (p2 - p1)^2
-            n_t = ratio * n_c
+        $$
+        n_c = \frac{(z_\alpha + z_\beta)^2 \, (\sigma_1^2 + \sigma_2^2 / r)}
+        {(\mu_2 - \mu_1)^2}
+        $$
 
-        ``n_c`` is unknown here, so ``z_a`` always comes from the normal
+        $n_c$ is unknown here, so $z_\alpha$ always comes from the normal
         distribution, and the opposite tail of a two-tailed test is ignored.
+
+        Parameters
+        ----------
+        p2 : float
+            Treatment mean to detect. Alias: ``mean2``.
         """
         delta = abs(p2 - self.p1)
         if delta == 0:
@@ -139,3 +124,49 @@ class ContinuousFrequentistTest(BaseFrequentistTest):
             np.ceil(z**2 * (self.std1**2 + self.std2**2 / self.ratio) / delta**2)
         )
         return n_control, int(np.ceil(n_control * self.ratio))
+
+    @alias_params(p2="mean2")
+    def power_given_sample_size(
+        self, p2: float, control_sample_size: int | None = None
+    ) -> float:
+        r"""
+        Power to detect a move from $\mu_1$ to $\mu_2$ with the stored or given
+        control size.
+
+        $z_{stat} = (\mu_2 - \mu_1) / SE$ is the effect measured in standard errors.
+
+        Parameters
+        ----------
+        p2 : float
+            Treatment mean to detect. Alias: ``mean2``.
+        control_sample_size : int, optional
+            Control size to use instead of ``n1``.
+        """
+        n_c, n_t = self._overwrite_sample_size(control_sample_size)
+        return self._power_from_z(
+            (p2 - self.p1) / self._se(n_c, n_t), self._z_alpha(n_c, n_t)
+        )
+
+    def minimum_detectable_effect(
+        self, control_sample_size: int | None = None
+    ) -> tuple[float, float]:
+        r"""
+        Smallest upward lift detectable with ``power``: (relative MDE, mean2_min).
+
+        Solving $(\mu_2 - \mu_1) / SE = z_\alpha + z_\beta$ for the difference gives
+
+        $$
+        \mu_2 - \mu_1 = (z_\alpha + z_\beta) \, SE
+        $$
+
+        The relative MDE is $(\mu_2 - \mu_1) / \mu_1$.
+
+        Parameters
+        ----------
+        control_sample_size : int, optional
+            Control size to use instead of ``n1``.
+        """
+        n_c, n_t = self._overwrite_sample_size(control_sample_size)
+        min_diff = (self._z_alpha(n_c, n_t) + norm.ppf(self.power)) * self._se(n_c, n_t)
+        mde = min_diff / self.p1 if self.p1 != 0 else float("inf")
+        return float(mde), float(self.p1 + min_diff)

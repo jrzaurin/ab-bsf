@@ -1,5 +1,3 @@
-"""Base class for frequentist experiment *design* (power, sample size, MDE, duration)."""
-
 from abc import ABC, abstractmethod
 from typing import Any, Literal
 
@@ -17,12 +15,16 @@ class BaseFrequentistTest(ABC):
     Parameters
     ----------
     n1 : int
-        Control sample size already available (or planned). MDE and power use it by
-        default; ``test_duration`` counts the days needed *beyond* it.
+        Control sample size already available (or planned). MDE and power use it
+        by default; ``test_duration`` counts the days needed *beyond* it. For
+        example, if n1 = 1000, we need 2700 control observations and
+        daily_observations = 100, then test_duration will return 17 days.
     p1 : float
         Baseline metric: conversion rate (binary) or mean (continuous).
-    alpha, power : float
-        Significance level and target power.
+    alpha : float
+        Significance level.
+    power: float
+        Target power.
     n2 : int, optional
         Treatment sample size. Defaults to ``n1 * ratio``.
     ratio : float
@@ -82,13 +84,64 @@ class BaseFrequentistTest(ABC):
     def minimum_detectable_effect(
         self, control_sample_size: int | None = None
     ) -> tuple[float, float]:
-        """(relative MDE, target metric) detectable with ``power`` at the given size."""
+        """
+        referred elsewhere as MDE.
+        Is the (relative MDE, target metric) detectable with ``power`` at the given size."""
+
+    def mde_given_duration(self, daily_observations: int, days: int) -> dict[str, Any]:
+        """
+        What can be detected in a fixed number of days: the MDE at
+        ``self.power`` with ``daily_observations * days`` control observations.
+        """
+        n = int(daily_observations * days)
+        mde, target = self.minimum_detectable_effect(control_sample_size=n)
+        return {
+            "duration_days": days,
+            "control_sample_size": n,
+            "mde_relative": mde,
+            "target_mean": target,
+            "power": self.power,
+        }
 
     @abstractmethod
     def power_given_sample_size(
         self, p2: float, control_sample_size: int | None = None
     ) -> float:
         """Power to detect a move from ``p1`` to ``p2``."""
+
+    def power_given_sample_size_multivariant(
+        self, p2: float, control_sample_size: int | None = None
+    ) -> tuple[float, float]:
+        """
+        (per-comparison power, $P$(at least one arm significant)) when every treatment
+        arm has the effect, assuming independent comparisons.
+        """
+        self._require_variants()
+        per = self.power_given_sample_size(p2, control_sample_size)
+        return per, 1 - (1 - per) ** (self.n_variants - 1)
+
+    def power_over_time(
+        self, daily_observations: int, p2: float, max_days: int = 60
+    ) -> tuple[list[int], list[float]]:
+        """Power after each day when control grows by ``daily_observations`` per
+        day (from zero)."""
+        days = list(range(1, max_days + 1))
+        return days, [
+            self.power_given_sample_size(p2, daily_observations * d) for d in days
+        ]
+
+    def days_for_target_power(
+        self,
+        daily_observations: int,
+        p2: float,
+        target_power: float | None = None,
+        max_days: int = 365,
+    ) -> int | None:
+        """First day on which power reaches ``target_power`` (default:
+        ``self.power``), or None if not reached within ``max_days``."""
+        target_power = self.power if target_power is None else target_power
+        days, powers = self.power_over_time(daily_observations, p2, max_days)
+        return next((d for d, pw in zip(days, powers) if pw >= target_power), None)
 
     @abstractmethod
     def sample_size_given_power(self, p2: float) -> tuple[int, int]:
@@ -99,17 +152,6 @@ class BaseFrequentistTest(ABC):
         self._require_variants()
         n_control, n_treatment = self.sample_size_given_power(p2)
         return n_control, [n_treatment] * (self.n_variants - 1)
-
-    def power_given_sample_size_multivariant(
-        self, p2: float, control_sample_size: int | None = None
-    ) -> tuple[float, float]:
-        """
-        (per-comparison power, P(at least one arm significant)) when every treatment
-        arm has the effect, assuming independent comparisons.
-        """
-        self._require_variants()
-        per = self.power_given_sample_size(p2, control_sample_size)
-        return per, 1 - (1 - per) ** (self.n_variants - 1)
 
     def test_duration(
         self,
@@ -133,8 +175,9 @@ class BaseFrequentistTest(ABC):
 
         Returns
         -------
-        dict with ``duration_days``, required sizes, ``target_mean``,
-        ``mde_relative`` and ``mde_absolute``.
+        test_info : dict
+            dict with ``duration_days``, ``required sizes``, ``target_mean``
+            ``mde_relative`` and ``mde_absolute``.
         """
         if daily_observations <= 0:
             raise ValueError("daily_observations must be positive")
@@ -146,7 +189,8 @@ class BaseFrequentistTest(ABC):
             n_control, n_treatment = self.sample_size_given_power(target)
         have = self.n1 if already_collected else 0
         days = max(0.0, float(np.ceil((n_control - have) / daily_observations)))
-        return {
+
+        test_info = {
             "duration_days": days,
             "required_control_sample_size": n_control,
             "required_treatment_sample_size": n_treatment,
@@ -154,44 +198,7 @@ class BaseFrequentistTest(ABC):
             "mde_relative": mde,
             "mde_absolute": target - self.p1,
         }
-
-    def power_over_time(
-        self, daily_observations: int, p2: float, max_days: int = 60
-    ) -> tuple[list[int], list[float]]:
-        """Power after each day when control grows by ``daily_observations`` per
-        day (from zero)."""
-        days = list(range(1, max_days + 1))
-        return days, [
-            self.power_given_sample_size(p2, daily_observations * d) for d in days
-        ]
-
-    def days_for_target_power(
-        self,
-        daily_observations: int,
-        p2: float,
-        target_power: float | None = None,
-        max_days: int = 365,
-    ) -> int | None:
-        """First day on which power reaches ``target_power`` (default:
-        ``self.power``), or None."""
-        target_power = self.power if target_power is None else target_power
-        days, powers = self.power_over_time(daily_observations, p2, max_days)
-        return next((d for d, pw in zip(days, powers) if pw >= target_power), None)
-
-    def mde_given_duration(self, daily_observations: int, days: int) -> dict[str, Any]:
-        """
-        What can be detected in a fixed number of days: the MDE at
-        ``self.power`` with ``daily_observations * days`` control observations.
-        """
-        n = int(daily_observations * days)
-        mde, target = self.minimum_detectable_effect(control_sample_size=n)
-        return {
-            "duration_days": days,
-            "control_sample_size": n,
-            "mde_relative": mde,
-            "target_mean": target,
-            "power": self.power,
-        }
+        return test_info
 
     def _overwrite_sample_size(self, sample_size: int | None = None) -> tuple[int, int]:
         """(control, treatment) sizes: the stored ones, or ``sample_size`` and

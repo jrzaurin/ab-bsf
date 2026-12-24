@@ -1,4 +1,4 @@
-# ab_bsf
+# ab-bsf
 
 Bayesian and frequentist A/B testing in one package: plan an experiment, then
 analyse it with whichever school you prefer. Bayesian and frequentist, and best
@@ -16,6 +16,23 @@ Not on PyPI yet. From a clone of the repository (Python 3.11+):
 ```bash
 pip install .            # or: uv sync --extra dev
 ```
+
+## Which model?
+
+Pick the model that matches what you measure per user (or per session).
+
+| Metric | Use it for | Bayesian | Frequentist design |
+| --- | --- | --- | --- |
+| Binary | Yes/no outcomes: conversion, sign-up, click-through, churn | `BinaryBayesianTest` | `BinaryFrequentistTest` |
+| Normal | Continuous values without a heavy tail: satisfaction score, basket size, log of page load time | `NormalBayesianTest` | `ContinuousFrequentistTest` |
+| Poisson | Counts: page views, items added to cart, support tickets | `PoissonBayesianTest` | `ContinuousFrequentistTest` |
+| Exponential | Waiting times: time to first purchase, time between visits | `ExponentialBayesianTest` | `ContinuousFrequentistTest` |
+| Delta-normal | Mostly zeros, otherwise any real value: profit per visitor after refunds and costs | `DeltaNormalBayesianTest` | `ContinuousFrequentistTest` |
+| Delta-lognormal | Mostly zeros, otherwise positive and right-skewed: revenue per visitor, spend per user | `DeltaLognormalBayesianTest` | `DeltaLognormalFrequentistTest` |
+| Categorical | One of a few outcomes, each with a value: 1–5 star rating, chosen pricing plan | `DiscreteBayesianTest` | `ContinuousFrequentistTest` |
+
+For frequentist analysis, `t_test` handles any of these metrics, and
+`t_test_delta_lognormal` the zero-inflated ones.
 
 ## Quick tour
 
@@ -36,10 +53,7 @@ test.evaluate(seed=1)  # one dict per variant: posterior_mean, credible_interval
 ```
 
 Each experiment class pairs a likelihood with its conjugate model (in
-`ab_bsf.bayesian.models`), shared by all variants: `NormalBayesianTest`,
-`PoissonBayesianTest`, `ExponentialBayesianTest`, `DeltaNormalBayesianTest`,
-`DeltaLognormalBayesianTest` and `DiscreteBayesianTest`. The prior is
-uninformative unless you pass a model with your own, e.g.
+`ab_bsf.bayesian.models`), shared by all variants. The prior is uninformative unless you pass a model with your own, e.g.
 `BinaryBayesianTest(BetaBernoulli(a_prior=2, b_prior=8))`.
 
 ### Priors from historical data
@@ -105,7 +119,7 @@ uv run zensical serve    # docs at http://localhost:8000
 
 The Bayesian side is inspired by
 [bayesian-testing](https://github.com/Matt52/bayesian-testing) (MIT, © Matus
-Baniar), however, ab_bsf has its own structure: one conjugate model per
+Baniar), however, ab-bsf has its own structure: one conjugate model per
 likelihood, a prior shared by all variants, and priors fitted from historical
 data.
 

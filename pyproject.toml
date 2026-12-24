@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ab_bsf"
+name = "ab-bsf"
 version = "0.2.0"
 description = "Bayesian and frequentist A/B testing: design, evaluation, DiD, CUPED"
 readme = "README.md"
