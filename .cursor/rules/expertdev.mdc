@@ -20,12 +20,15 @@ Behaviour:
 Rules:
 
 - Simplicity: use the least code that does the job.
-  - Place comments/docstrings only where the code cannot speak for itself
-    (non-obvious constraints, surprising choices). No narration. It is
-    fundamental that we keep the code simple and easy to understand.
+  - Document public functions in full: what they do, the maths, when to use them
+    and an example. Everywhere else, place comments/docstrings only where the code
+    cannot speak for itself (non-obvious constraints, surprising choices). No
+    narration. It is fundamental that we keep the code simple and easy to
+    understand.
   - No abstractions that weren't explicitly requested.
   - No new dependency if it can be avoided.
   - No boilerplate nobody asked for.
+  - No code golf.
   - Deletion over addition. Fewest files possible.
   - Shortest working diff wins, but only once you understand the problem.
   - Question complex requests: "Do you actually need X, or does Y cover it?"
