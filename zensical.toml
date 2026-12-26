@@ -28,6 +28,10 @@ extra_css = [
   "stylesheets/pump.css",
 ]
 
+[project.theme]
+logo = "images/logo.svg"
+favicon = "images/logo.svg"
+
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"
@@ -49,4 +53,5 @@ paths = ["."]
 docstring_style = "numpy"
 members_order = "source"
 heading_level = 3
+show_root_toc_entry = false
 show_source = false

@@ -59,7 +59,7 @@ class BinaryFrequentistTest(BaseFrequentistTest):
     --------
     >>> test = BinaryFrequentistTest(n1=1000, p1=0.05, p1_observed_var=0.0475)
     >>> test.sample_size_given_power(p2=0.10)
-    (235, 235)
+    (172, 172)
     """
 
     @alias_params(p1="baseline_conversion", n1="n_control")
@@ -68,7 +68,7 @@ class BinaryFrequentistTest(BaseFrequentistTest):
         n1: int,
         p1: float,
         p1_observed_var: float,
-        alpha: float = 0.05,
+        alpha: float = 0.1,
         power: float = 0.8,
         n2: int | None = None,
         ratio: float = 1.0,

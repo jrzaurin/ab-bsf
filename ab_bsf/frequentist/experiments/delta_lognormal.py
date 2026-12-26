@@ -118,7 +118,7 @@ class DeltaLognormalFrequentistTest(BaseFrequentistTest):
     ...     n1=5000, conversion_rate=0.3, mean_positive=35, std_log=0.5)
     >>> mde, target = test.minimum_detectable_effect()
     >>> round(mde, 3)
-    0.086
+    0.076
     """
 
     @alias_params(n1="n_control")
@@ -131,7 +131,7 @@ class DeltaLognormalFrequentistTest(BaseFrequentistTest):
         std_positive: float | None = None,
         conversion_share: float = 0.5,
         bonferroni_correction: bool = True,
-        alpha: float = 0.05,
+        alpha: float = 0.1,
         power: float = 0.8,
         n2: int | None = None,
         ratio: float = 1.0,

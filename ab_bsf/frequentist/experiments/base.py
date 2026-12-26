@@ -42,7 +42,7 @@ class BaseFrequentistTest(ABC):
         self,
         n1: int,
         p1: float,
-        alpha: float = 0.05,
+        alpha: float = 0.1,
         power: float = 0.8,
         n2: int | None = None,
         ratio: float = 1.0,

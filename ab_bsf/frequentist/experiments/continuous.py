@@ -62,10 +62,10 @@ class ContinuousFrequentistTest(BaseFrequentistTest):
     >>> test = ContinuousFrequentistTest(n1=1000, mean1=100, std1=20)
     >>> test.test_duration(daily_observations=500, mde=0.1)["duration_days"]
     0.0
-    >>> # A smaller lift needs 1237 control observations, 237 beyond the 1000 already
-    >>> # collected, i.e. 3 days at 100 per day:
-    >>> test.test_duration(daily_observations=100, mde=0.02)["duration_days"]
-    3.0
+    >>> # A smaller lift needs 1603 control observations, 603 beyond the 1000 already
+    >>> # collected, i.e. 7 days at 100 per day:
+    >>> test.test_duration(daily_observations=100, mde=0.015)["duration_days"]
+    7.0
     """
 
     @alias_params(p1="mean1", n1="n_control")
@@ -75,7 +75,7 @@ class ContinuousFrequentistTest(BaseFrequentistTest):
         p1: float,
         std1: float,
         std2: float | None = None,
-        alpha: float = 0.05,
+        alpha: float = 0.1,
         power: float = 0.8,
         n2: int | None = None,
         ratio: float = 1.0,
