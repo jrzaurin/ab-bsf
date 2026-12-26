@@ -1,0 +1,57 @@
+[project]
+site_name = "ab-bsf"
+site_description = "Bayesian and frequentist A/B testing"
+site_url = "https://jrzaurin.github.io/ab-bsf/"
+repo_url = "https://github.com/jrzaurin/ab-bsf"
+repo_name = "jrzaurin/ab-bsf"
+# mkdocstrings sources at the project root are not tracked for rebuilds
+watch = ["ab_bsf"]
+nav = [
+  { "Home" = "index.md" },
+  { "Bayesian" = "bayesian.md" },
+  { "Frequentist" = "frequentist.md" },
+  { "API reference" = [
+    { "Bayesian" = "api/bayesian.md" },
+    { "Frequentist" = "api/frequentist.md" },
+    { "Datasets" = "api/datasets.md" },
+  ] },
+]
+# Default Markdown extensions already include arithmatex; declaring
+# [project.markdown_extensions] would replace all of them.
+extra_javascript = [
+  "javascripts/katex.js",
+  "https://unpkg.com/katex@0/dist/katex.min.js",
+  "https://unpkg.com/katex@0/dist/contrib/auto-render.min.js",
+]
+extra_css = [
+  "https://unpkg.com/katex@0/dist/katex.min.css",
+  "stylesheets/pump.css",
+]
+
+[project.theme]
+logo = "images/logo.svg"
+favicon = "images/logo.svg"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle = { icon = "lucide/sun", name = "Switch to dark mode" }
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle = { icon = "lucide/moon", name = "Switch to light mode" }
+
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["."]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+docstring_style = "numpy"
+members_order = "source"
+heading_level = 3
+show_root_toc_entry = false
+show_source = false

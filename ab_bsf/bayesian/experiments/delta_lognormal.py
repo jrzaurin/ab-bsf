@@ -6,7 +6,7 @@ class DeltaLognormalBayesianTest(BayesianTest):
     """
     Bayesian A/B test for zero-inflated, right-skewed data (revenue or volume per
     session), with the ``DeltaLognormal`` model (see it for the math). The compared
-    metric is the mean per observation: P(non-zero) x E[value | non-zero].
+    metric is the mean per observation: $P$(non-zero) x $E$[value | non-zero].
 
     Parameters
     ----------

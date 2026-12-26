@@ -3,8 +3,11 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+site/
 .mypy_cache/
 .pytest_cache/
+.coverage
+coverage.xml
 .venv/
 venv/
 .DS_Store

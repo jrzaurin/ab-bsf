@@ -1,5 +1,3 @@
-"""Base class for frequentist experiment *design* (power, sample size, MDE, duration)."""
-
 from abc import ABC, abstractmethod
 from typing import Any, Literal
 
@@ -17,12 +15,16 @@ class BaseFrequentistTest(ABC):
     Parameters
     ----------
     n1 : int
-        Control sample size already available (or planned). MDE and power use it by
-        default; ``test_duration`` counts the days needed *beyond* it.
+        Control sample size already available (or planned). MDE and power use it
+        by default; ``test_duration`` counts the days needed *beyond* it. For
+        example, if n1 = 1000, we need 2700 control observations and
+        daily_observations = 100, then test_duration will return 17 days.
     p1 : float
         Baseline metric: conversion rate (binary) or mean (continuous).
-    alpha, power : float
-        Significance level and target power.
+    alpha : float
+        Significance level.
+    power: float
+        Target power.
     n2 : int, optional
         Treatment sample size. Defaults to ``n1 * ratio``.
     ratio : float
@@ -31,23 +33,22 @@ class BaseFrequentistTest(ABC):
         Critical values from the normal or t distribution (power always uses the
         normal approximation for the non-centrality).
     test_type : "one_tail" | "two_tail"
-    **kwargs
-        Class-specific parameters, stored in ``self.additional_params``.
-        ``n_variants`` (total arms, including control) turns on Bonferroni
-        correction: ``alpha_ = alpha / (n_variants - 1)``; equal groups only.
+    n_variants : int, optional
+        Total arms, including control. Turns on Bonferroni correction,
+        ``alpha_ = alpha / (n_variants - 1)``; equal groups only.
     """
 
     def __init__(
         self,
         n1: int,
         p1: float,
-        alpha: float = 0.05,
+        alpha: float = 0.1,
         power: float = 0.8,
         n2: int | None = None,
         ratio: float = 1.0,
         distribution: Distribution = "normal",
         test_type: TestType = "one_tail",
-        **kwargs: Any,
+        n_variants: int | None = None,
     ) -> None:
         if n1 <= 0:
             raise ValueError("n1 must be positive")
@@ -68,15 +69,14 @@ class BaseFrequentistTest(ABC):
         self.n2 = int(n2) if n2 is not None else round(n1 * ratio)
         self.distribution = distribution
         self.test_type = test_type
-        self.additional_params: dict[str, Any] = dict(kwargs)
+        self.n_variants = n_variants
 
-        if "n_variants" in kwargs:
-            self.n_variants = int(kwargs["n_variants"])
-            if self.n_variants < 2:
+        if n_variants is not None:
+            if n_variants < 2:
                 raise ValueError("n_variants must be at least 2")
             if self.n2 != self.n1 or ratio != 1.0:
                 raise ValueError("n_variants is not supported for non-equal groups")
-            self.alpha_ = alpha / (self.n_variants - 1)
+            self.alpha_ = alpha / (n_variants - 1)
         else:
             self.alpha_ = alpha
 
@@ -84,13 +84,64 @@ class BaseFrequentistTest(ABC):
     def minimum_detectable_effect(
         self, control_sample_size: int | None = None
     ) -> tuple[float, float]:
-        """(relative MDE, target metric) detectable with ``power`` at the given size."""
+        """
+        referred elsewhere as MDE.
+        Is the (relative MDE, target metric) detectable with ``power`` at the given size."""
+
+    def mde_given_duration(self, daily_observations: int, days: int) -> dict[str, Any]:
+        """
+        What can be detected in a fixed number of days: the MDE at
+        ``self.power`` with ``daily_observations * days`` control observations.
+        """
+        n = int(daily_observations * days)
+        mde, target = self.minimum_detectable_effect(control_sample_size=n)
+        return {
+            "duration_days": days,
+            "control_sample_size": n,
+            "mde_relative": mde,
+            "target_mean": target,
+            "power": self.power,
+        }
 
     @abstractmethod
     def power_given_sample_size(
         self, p2: float, control_sample_size: int | None = None
     ) -> float:
         """Power to detect a move from ``p1`` to ``p2``."""
+
+    def power_given_sample_size_multivariant(
+        self, p2: float, control_sample_size: int | None = None
+    ) -> tuple[float, float]:
+        """
+        (per-comparison power, $P$(at least one arm significant)) when every treatment
+        arm has the effect, assuming independent comparisons.
+        """
+        self._require_variants()
+        per = self.power_given_sample_size(p2, control_sample_size)
+        return per, 1 - (1 - per) ** (self.n_variants - 1)
+
+    def power_over_time(
+        self, daily_observations: int, p2: float, max_days: int = 60
+    ) -> tuple[list[int], list[float]]:
+        """Power after each day when control grows by ``daily_observations`` per
+        day (from zero)."""
+        days = list(range(1, max_days + 1))
+        return days, [
+            self.power_given_sample_size(p2, daily_observations * d) for d in days
+        ]
+
+    def days_for_target_power(
+        self,
+        daily_observations: int,
+        p2: float,
+        target_power: float | None = None,
+        max_days: int = 365,
+    ) -> int | None:
+        """First day on which power reaches ``target_power`` (default:
+        ``self.power``), or None if not reached within ``max_days``."""
+        target_power = self.power if target_power is None else target_power
+        days, powers = self.power_over_time(daily_observations, p2, max_days)
+        return next((d for d, pw in zip(days, powers) if pw >= target_power), None)
 
     @abstractmethod
     def sample_size_given_power(self, p2: float) -> tuple[int, int]:
@@ -101,17 +152,6 @@ class BaseFrequentistTest(ABC):
         self._require_variants()
         n_control, n_treatment = self.sample_size_given_power(p2)
         return n_control, [n_treatment] * (self.n_variants - 1)
-
-    def power_given_sample_size_multivariant(
-        self, p2: float, control_sample_size: int | None = None
-    ) -> tuple[float, float]:
-        """
-        (per-comparison power, P(at least one arm significant)) when every treatment
-        arm has the effect, assuming independent comparisons.
-        """
-        self._require_variants()
-        per = self.power_given_sample_size(p2, control_sample_size)
-        return per, 1 - (1 - per) ** (self.n_variants - 1)
 
     def test_duration(
         self,
@@ -135,20 +175,22 @@ class BaseFrequentistTest(ABC):
 
         Returns
         -------
-        dict with ``duration_days``, required sizes, ``target_mean``,
-        ``mde_relative`` and ``mde_absolute``.
+        test_info : dict
+            dict with ``duration_days``, ``required sizes``, ``target_mean``
+            ``mde_relative`` and ``mde_absolute``.
         """
         if daily_observations <= 0:
             raise ValueError("daily_observations must be positive")
         mde, target = self._target(mde)
-        if hasattr(self, "n_variants"):
+        if self.n_variants is not None:
             n_control, n_treatments = self.sample_size_given_power_multivariant(target)
             n_treatment = n_treatments[0]
         else:
             n_control, n_treatment = self.sample_size_given_power(target)
         have = self.n1 if already_collected else 0
         days = max(0.0, float(np.ceil((n_control - have) / daily_observations)))
-        return {
+
+        test_info = {
             "duration_days": days,
             "required_control_sample_size": n_control,
             "required_treatment_sample_size": n_treatment,
@@ -156,44 +198,7 @@ class BaseFrequentistTest(ABC):
             "mde_relative": mde,
             "mde_absolute": target - self.p1,
         }
-
-    def power_over_time(
-        self, daily_observations: int, p2: float, max_days: int = 60
-    ) -> tuple[list[int], list[float]]:
-        """Power after each day when control grows by ``daily_observations`` per
-        day (from zero)."""
-        days = list(range(1, max_days + 1))
-        return days, [
-            self.power_given_sample_size(p2, daily_observations * d) for d in days
-        ]
-
-    def days_for_target_power(
-        self,
-        daily_observations: int,
-        p2: float,
-        target_power: float | None = None,
-        max_days: int = 365,
-    ) -> int | None:
-        """First day on which power reaches ``target_power`` (default:
-        ``self.power``), or None."""
-        target_power = self.power if target_power is None else target_power
-        days, powers = self.power_over_time(daily_observations, p2, max_days)
-        return next((d for d, pw in zip(days, powers) if pw >= target_power), None)
-
-    def mde_given_duration(self, daily_observations: int, days: int) -> dict[str, Any]:
-        """
-        What can be detected in a fixed number of days: the MDE at
-        ``self.power`` with ``daily_observations * days`` control observations.
-        """
-        n = int(daily_observations * days)
-        mde, target = self.minimum_detectable_effect(control_sample_size=n)
-        return {
-            "duration_days": days,
-            "control_sample_size": n,
-            "mde_relative": mde,
-            "target_mean": target,
-            "power": self.power,
-        }
+        return test_info
 
     def _overwrite_sample_size(self, sample_size: int | None = None) -> tuple[int, int]:
         """(control, treatment) sizes: the stored ones, or ``sample_size`` and
@@ -236,7 +241,7 @@ class BaseFrequentistTest(ABC):
         return mde, self.p1 * (1 + mde)
 
     def _require_variants(self) -> None:
-        if not hasattr(self, "n_variants"):
+        if self.n_variants is None:
             raise ValueError(
                 "Pass n_variants=... when creating the test to use multivariant methods"
             )

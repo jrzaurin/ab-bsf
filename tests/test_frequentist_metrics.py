@@ -17,7 +17,6 @@ from ab_bsf.frequentist.metrics import (
     t_test_delta_lognormal,
     t_test_did,
     t_test_did_log,
-    t_test_did_regr,
     winsorize,
 )
 
@@ -31,11 +30,11 @@ def two_groups(xc, xt):
 def test_t_test_matches_scipy_welch():
     rng = np.random.default_rng(0)
     xc, xt = rng.normal(10, 2, 300), rng.normal(10.5, 4, 500)
-    r = t_test(two_groups(xc, xt), "y")["treatment_vs_control"]
+    r = t_test(two_groups(xc, xt), "y", alternative="two-sided")["treatment_vs_control"]
     ref = stats.ttest_ind(xt, xc, equal_var=False)
     assert r["t_statistics"] == pytest.approx(ref.statistic)
     assert r["p_values"] == pytest.approx(ref.pvalue)
-    ci = ref.confidence_interval(0.95)
+    ci = ref.confidence_interval(0.90)
     assert (r["ci_lower"], r["ci_upper"]) == pytest.approx((ci.low, ci.high))
     one = t_test(two_groups(xc, xt), "y", alternative="larger")["treatment_vs_control"][
         "p_values"
@@ -45,6 +44,11 @@ def test_t_test_matches_scipy_welch():
     )
 
 
+def test_t_test_rejects_missing_values():
+    with pytest.raises(ValueError, match="missing values"):
+        t_test(two_groups([1.0, 2.0, np.nan], [1.0, 2.0, 3.0]), "y")
+
+
 def test_relative_ci_coverage():
     rng = np.random.default_rng(1)
     hits, reps = 0, 500
@@ -52,7 +56,7 @@ def test_relative_ci_coverage():
         xc, xt = rng.exponential(10, 400), rng.exponential(11, 400)
         r = t_test(two_groups(xc, xt), "y")["treatment_vs_control"]
         hits += r["relative_ci_lower"] <= 0.1 <= r["relative_ci_upper"]
-    assert 0.92 <= hits / reps <= 0.975
+    assert 0.87 <= hits / reps <= 0.93
 
 
 def test_agg_col_and_multiple_arms():
@@ -66,8 +70,8 @@ def test_agg_col_and_multiple_arms():
 
 def test_winsorize_pooled_vs_group():
     df = two_groups(np.arange(100.0), np.arange(100.0) * 10)
-    pooled = winsorize(df, "y", "pooled", upper_percentile=0.9)
-    group = winsorize(df, "y", "group", upper_percentile=0.9)
+    pooled = winsorize(df, "y", "pooled", upper_quantile=0.9)
+    group = winsorize(df, "y", "group", upper_quantile=0.9)
     assert pooled.max() == pytest.approx(np.quantile(df["y"], 0.9))
     assert group[df.group == "control"].max() == pytest.approx(
         np.quantile(np.arange(100.0), 0.9)
@@ -92,7 +96,10 @@ def test_cuped_preserves_effect_and_reduces_variance():
     assert np.mean(diffs_cuped) == pytest.approx(2, abs=0.05)
     assert np.var(diffs_cuped) < 0.3 * np.var(diffs_raw)
     df = pd.DataFrame({"pre": [1.0, 1.0], "post": [1.0, 2.0]})
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="zero variance"):
+        cuped_adjustment(df, "post", "pre")
+    df = pd.DataFrame({"pre": [1.0, np.nan, 3.0], "post": [1.0, 2.0, 3.0]})
+    with pytest.raises(ValueError, match="missing values"):
         cuped_adjustment(df, "post", "pre")
 
 
@@ -112,29 +119,18 @@ def test_delta_lognormal_parts_and_type_one_error():
             ]
             != "neither"
         )
-    assert rejections / 300 < 0.08  # nominal ~0.05 with Bonferroni over two parts
+    assert rejections / 300 < 0.14  # nominal ~0.10 with Bonferroni over two parts
 
 
-def test_did_family_agrees():
+def test_did():
     df = make_did_data(n_per_group=3000, effect=3.0, seed=4)
-    a = t_test_did(df, "post", "pre")["treatment_vs_control"]
+    a = t_test_did(df, "post", "pre", alternative="two-sided")["treatment_vs_control"]
     manual = (
         df[df.group == "treatment"].eval("post - pre").mean()
         - df[df.group == "control"].eval("post - pre").mean()
     )
     assert a["did_estimates"] == pytest.approx(manual)
     assert a["did_estimates"] == pytest.approx(3, abs=0.5)
-    b = t_test_did_regr(df, "post", "pre")["treatment_vs_control"]
-    assert b["did_estimates"] == pytest.approx(a["did_estimates"])
-    se_a = (a["ci_upper"] - a["ci_lower"]) / (2 * stats.t.ppf(0.975, 6000))
-    assert b["std_error"] == pytest.approx(se_a, rel=0.02)
-    # naive row-level HC3 would overstate the SE because pre/post are correlated
-    long = pd.concat([df.assign(y=df.pre, period=0), df.assign(y=df.post, period=1)])
-    long["treated"] = (long.group == "treatment").astype(int)
-    naive = (
-        smf.ols("y ~ treated * period", long).fit(cov_type="HC3").bse["treated:period"]
-    )
-    assert naive > 1.5 * b["std_error"]
 
 
 def test_did_log():
@@ -178,6 +174,9 @@ def test_regressions_fixed_vs_mixed():
     assert me["treatment"]["estimate"] == pytest.approx(
         ols["treatment"]["estimate"], abs=0.002
     )
+    two_sided = summarise_treatment_effects(row, alternative="two-sided")["treatment"]
+    assert two_sided["p_value"] == pytest.approx(row.pvalues.iloc[1])
+    assert fe["treatment"]["p_value"] == pytest.approx(row.pvalues.iloc[1] / 2)
 
 
 def test_prepare_data_for_analysis():
@@ -194,3 +193,15 @@ def test_prepare_data_for_analysis():
     out = prepare_data_for_analysis(df, aggregation_method="max")
     assert out["time_int"].tolist() == [0, 1]  # buckets are 24h from the first event
     assert out.loc[out.time_int == 0, "conversion"].item() == 1
+
+
+def test_logistic_regression_needs_binary_metric():
+    df = make_conversion_data(n_days=3, users_per_day=100)
+    result = fixed_effects_logistic_regression(df, temporal_col="day")
+    result_bool = fixed_effects_logistic_regression(
+        df.astype({"conversion": bool}), temporal_col="day"
+    )
+    assert result_bool.params.to_numpy() == pytest.approx(result.params.to_numpy())
+    df.loc[0, "conversion"] = 2
+    with pytest.raises(ValueError, match="must be 0 or 1"):
+        fixed_effects_logistic_regression(df, temporal_col="day")

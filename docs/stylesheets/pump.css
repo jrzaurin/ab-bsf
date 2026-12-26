@@ -1,0 +1,17 @@
+/* Pump.fun greens, where this library was born. The brand green (#5fcb87) is
+   too light for text on white, so the light scheme uses a darker shade. */
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #1d7a4a;
+  --md-accent-fg-color: #1d7a4a;
+  --md-accent-fg-color--transparent: #5fcb8726;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #5fcb87;
+  --md-primary-bg-color: #15161b;
+  --md-accent-fg-color: #84efab;
+  --md-accent-fg-color--transparent: #5fcb8726;
+  --md-accent-bg-color: #15161b;
+  --md-default-bg-color: #15161b;
+  --md-code-bg-color: #22242b;
+}

@@ -154,7 +154,7 @@ class DeltaLognormal(DeltaNormal):
     (``m_prior=1`` means a geometric mean of e).
 
     The compared metric is the mean per observation, which combines both parts:
-    ``p x exp(mu + sigma^2 / 2)``, i.e. P(non-zero) x E[value | non-zero].
+    ``p x exp(mu + sigma^2 / 2)``, i.e. $P$(non-zero) x $E$[value | non-zero].
     Variants are compared by drawing from both posteriors and multiplying the
     draws.
 
@@ -166,8 +166,7 @@ class DeltaLognormal(DeltaNormal):
     Parameters
     ----------
     min_positive : values <= min_positive count as zeros, e.g. to drop dust
-    trades
-        that would otherwise create a second mode in log space.
+    trades that would otherwise create a second mode in log space.
     """
 
     count_key = "positives"

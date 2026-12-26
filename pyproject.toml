@@ -3,11 +3,11 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ab_bsf"
+name = "ab-bsf"
 version = "0.2.0"
 description = "Bayesian and frequentist A/B testing: design, evaluation, DiD, CUPED"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = { text = "MIT" }
 dependencies = [
     "numpy>=1.24",
@@ -23,6 +23,11 @@ dev = [
     # needed by the Cursor/VS Code mypy extension when it runs from the project venv
     "vscode-common-python-lsp",
     "ruff>=0.17.8",
+    "pytest-cov>=7.1.0",
+]
+docs = [
+    "mkdocstrings-python>=2.0.11",
+    "zensical>=0.1.7",
 ]
 
 [tool.setuptools.packages.find]

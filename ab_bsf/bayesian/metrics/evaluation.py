@@ -11,7 +11,7 @@ __all__ = [
 
 # Summaries of posterior draws
 def estimate_probabilities(data: np.ndarray, min_is_best: bool = False) -> list[float]:
-    """P(variant is best) for each row of ``data``."""
+    """$P$(variant is best) for each row of ``data``."""
     data = np.asarray(data)
     best = np.argmin(data, axis=0) if min_is_best else np.argmax(data, axis=0)
     counts = np.bincount(best, minlength=data.shape[0])

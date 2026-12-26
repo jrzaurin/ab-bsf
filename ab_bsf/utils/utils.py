@@ -13,9 +13,10 @@ def alias_params(**aliases: str | list[str]) -> Callable:
     """
     Let a function accept alternative names for some of its parameters.
 
-    ``@alias_params(p1="mean1", n1=["n_control", "initial_control_sample_size"])``
-    means a caller can write ``mean1=100`` instead of ``p1=100``. Passing both the
-    canonical name and an alias, or two aliases of the same parameter, raises.
+    ``@alias_params(p1="mean1", n1="n_control")`` means a caller can write
+    ``mean1=100`` instead of ``p1=100``. Use a list to give a parameter several
+    aliases. Passing both the canonical name and an alias, or two aliases of the
+    same parameter, raises.
 
     Examples
     --------

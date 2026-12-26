@@ -30,8 +30,8 @@ class DirichletMultinomial(ConjugateModel):
 
     Parameters
     ----------
-    categories : the possible numeric outcomes, e.g. [1, 2, 3, 4, 5]. prior :
-    one pseudo-count per category (default: 1 each).
+    categories : the possible numeric outcomes, e.g. [1, 2, 3, 4, 5].
+    prior : one pseudo-count per category (default: 1 each).
     """
 
     def __init__(

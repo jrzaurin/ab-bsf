@@ -1,8 +1,15 @@
-# ab_bsf
+<p align="center">
+  <img src="docs/images/logo.svg" alt="ab-bsf logo" width="200">
+</p>
+
+# ab-bsf
 
 Bayesian and frequentist A/B testing in one package: plan an experiment, then
 analyse it with whichever school you prefer. Bayesian and frequentist, and best
 friends.
+
+[Documentation](https://jrzaurin.github.io/ab-bsf/). The Bayesian docs are still under
+review.
 
 | | Bayesian | Frequentist |
 | --- | --- | --- |
@@ -11,11 +18,28 @@ friends.
 
 ## Installation
 
-Not on PyPI yet. From a clone of the repository (Python 3.10+):
+Not on PyPI yet. From a clone of the repository (Python 3.11+):
 
 ```bash
 pip install .            # or: uv sync --extra dev
 ```
+
+## Which model?
+
+Pick the model that matches what you measure per user (or per session).
+
+| Metric | Use it for | Bayesian | Frequentist design |
+| --- | --- | --- | --- |
+| Binary | Yes/no outcomes: conversion, sign-up, click-through, churn | `BinaryBayesianTest` | `BinaryFrequentistTest` |
+| Normal | Continuous values without a heavy tail: satisfaction score, basket size, log of page load time | `NormalBayesianTest` | `ContinuousFrequentistTest` |
+| Poisson | Counts: page views, items added to cart, support tickets | `PoissonBayesianTest` | `ContinuousFrequentistTest` |
+| Exponential | Waiting times: time to first purchase, time between visits | `ExponentialBayesianTest` | `ContinuousFrequentistTest` |
+| Delta-normal | Mostly zeros, otherwise any real value: profit per visitor after refunds and costs | `DeltaNormalBayesianTest` | `ContinuousFrequentistTest` |
+| Delta-lognormal | Mostly zeros, otherwise positive and right-skewed: revenue per visitor, spend per user | `DeltaLognormalBayesianTest` | `DeltaLognormalFrequentistTest` |
+| Categorical | One of a few outcomes, each with a value: 1–5 star rating, chosen pricing plan | `DiscreteBayesianTest` | `ContinuousFrequentistTest` |
+
+For frequentist analysis, `t_test` handles any of these metrics, and
+`t_test_delta_lognormal` the zero-inflated ones.
 
 ## Quick tour
 
@@ -36,10 +60,7 @@ test.evaluate(seed=1)  # one dict per variant: posterior_mean, credible_interval
 ```
 
 Each experiment class pairs a likelihood with its conjugate model (in
-`ab_bsf.bayesian.models`), shared by all variants: `NormalBayesianTest`,
-`PoissonBayesianTest`, `ExponentialBayesianTest`, `DeltaNormalBayesianTest`,
-`DeltaLognormalBayesianTest` and `DiscreteBayesianTest`. The prior is
-uninformative unless you pass a model with your own, e.g.
+`ab_bsf.bayesian.models`), shared by all variants. The prior is uninformative unless you pass a model with your own, e.g.
 `BinaryBayesianTest(BetaBernoulli(a_prior=2, b_prior=8))`.
 
 ### Priors from historical data
@@ -66,10 +87,10 @@ you can re-evaluate with other fractions.
 from ab_bsf.frequentist.experiments import BinaryFrequentistTest
 
 design = BinaryFrequentistTest(n1=1000, p1=0.05, p1_observed_var=0.0475)
-design.sample_size_given_power(p2=0.10)  # (235, 235)
+design.sample_size_given_power(p2=0.10)  # (172, 172)
 design.minimum_detectable_effect()  # (relative MDE, p2_min) at n1
-design.test_duration(daily_observations=100, mde=0.3)  # dict, "duration_days": 17.0
-design.mde_given_duration(daily_observations=100, days=14)  # dict, "mde_relative": 0.41
+design.test_duration(daily_observations=100, mde=0.3)  # dict, "duration_days": 10.0
+design.mde_given_duration(daily_observations=100, days=14)  # dict, "mde_relative": 0.35
 ```
 
 `ContinuousFrequentistTest` and `DeltaLognormalFrequentistTest` expose the same
@@ -83,31 +104,36 @@ from ab_bsf.frequentist.metrics import t_test, t_test_did
 
 df = make_conversion_data()  # synthetic data
 t_test(df, "conversion")["treatment_vs_control"]
-# {'mean_differences': 0.0085, 'relative_difference': 0.0697, 'p_values': 0.0025, ...}
+# {'mean_differences': 0.0085, 'relative_difference': 0.0697, 'p_values': 0.0012, ...}
 
 t_test_did(make_did_data(), "post", "pre")  # per-user pre/post changes
 ```
 
-Every frequentist analysis function returns
-`{"<group>_vs_<reference>": {metric: value}}`. The reference group defaults to
-`"control"`, or the first group alphabetically.
+By default, the frequentist tests are one-sided (`alternative="larger"`: is the
+treatment better?) with alpha 0.1 and 90% confidence, so `ci_upper` is `inf`.
+
+The t-tests return `{"<group>_vs_<reference>": {metric: value}}`. The regressions
+return the fitted `statsmodels` model; use `summarise_treatment_effects` to get the
+effects. The reference group defaults to `"control"`, or the first group
+alphabetically.
 
 ## Development
 
 ```bash
-uv sync --extra dev
+uv sync --all-extras
 uv run pytest            # unit tests and doctests
 uv run ./code_style.sh   # ruff, mypy
+uv run zensical serve    # docs at http://localhost:8000
 ```
 
 ## Acknowledgements
 
 The Bayesian side is inspired by
 [bayesian-testing](https://github.com/Matt52/bayesian-testing) (MIT, © Matus
-Baniar), however, ab_bsf has its own structure: one conjugate model per
+Baniar), however, ab-bsf has its own structure: one conjugate model per
 likelihood, a prior shared by all variants, and priors fitted from historical
 data.
 
 ## License
 
-MIT
+[MIT](LICENSE)
