@@ -1,8 +1,7 @@
 # ab-bsf
 
 Bayesian and frequentist A/B testing in one package: plan an experiment, then
-analyse it with whichever school you prefer. Bayesian and frequentist, and best
-friends.
+analyse it with whichever school you prefer.
 
 | | Bayesian | Frequentist |
 | --- | --- | --- |
