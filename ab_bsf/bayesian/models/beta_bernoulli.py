@@ -9,16 +9,66 @@ JEFFREYS = 0.5
 
 
 class BetaBernoulli(ConjugateModel):
-    """
-    Beta-Binomial conjugate model for binary data (conversions).
+    r"""
+    Model for yes/no data, e.g. conversion, with a Beta prior on the conversion rate
+    $p$. See ``ConjugateModel`` for the methods.
 
-    - Likelihood: each observation is a Bernoulli(p) trial, so ``positives`` out
-      of ``totals`` follows a Binomial(totals, p).
-    - Prior: ``p ~ Beta(a_prior, b_prior)``. Read ``a_prior`` and ``b_prior`` as
-      pseudo-conversions and pseudo-non-conversions seen before the experiment.
-      The default is Beta(0.5, 0.5) (Jeffreys).
-    - Posterior: ``p | data ~ Beta(a_prior + positives, b_prior + totals -
-      positives)``.
+    With $n$ observations (``totals``), of which $x$ are a yes (``positives``):
+
+    $$
+    \begin{aligned}
+    \text{Likelihood:} \quad & x \mid p \sim \text{Binomial}(n, p) \\
+    \text{Prior:} \quad & p \sim \text{Beta}(a, b) \\
+    \text{Posterior:} \quad & p \mid x \sim \text{Beta}(a + x, \; b + n - x)
+    \end{aligned}
+    $$
+
+    The Beta is the *conjugate* prior of the Binomial, which means that the posterior is
+    another Beta. This happens because the prior and the likelihood have the same shape
+    as functions of $p$, so multiplying them only adds up the exponents:
+
+    $$
+    \underbrace{p^{x} (1 - p)^{n - x}}_{\text{likelihood}} \cdot
+    \underbrace{p^{a - 1} (1 - p)^{b - 1}}_{\text{prior}}
+    = p^{a + x - 1} (1 - p)^{b + n - x - 1}
+    $$
+
+    The posterior mean is an average of the prior mean and the observed conversion
+    rate, each with the weight of its number of observations:
+
+    $$
+    E[p \mid x] = \frac{a + x}{a + b + n}
+    = \frac{(a + b) \, \frac{a}{a + b} + n \, \frac{x}{n}}{(a + b) + n}
+    $$
+
+    Choosing the prior
+    ------------------
+    Read $a$ as conversions and $b$ as non-conversions seen before the experiment. The
+    prior is then worth $a + b$ users, with a conversion rate of $a / (a + b)$. For
+    example, $\text{Beta}(2, 8)$ is worth 10 users, of which 20% converted.
+
+    The default, $\text{Beta}(0.5, 0.5)$, is the Jeffreys prior. It is worth only one
+    user, so the data decides.
+
+    With ``prior_fraction`` (see ``BayesianTest``), $a$ and $b$ are multiplied by the
+    same number so that they add up to the new weight. The prior mean does not change.
+
+    Parameters
+    ----------
+    a_prior : float, default 0.5
+        $a$, the conversions of the prior. It has to be positive.
+    b_prior : float, default 0.5
+        $b$, the non-conversions of the prior. It has to be positive.
+
+    Examples
+    --------
+    110 conversions out of 1,000 users, with a prior centred at 20%. The estimate is
+    very close to the observed 11%, as the prior is only worth 10 users:
+
+    >>> model = BetaBernoulli(a_prior=2, b_prior=8)
+    >>> posterior_mean = model.posterior_mean({"totals": 1000, "positives": 110})
+    >>> round(posterior_mean, 4)
+    0.1109
     """
 
     def __init__(self, a_prior: float = JEFFREYS, b_prior: float = JEFFREYS) -> None:
@@ -48,7 +98,20 @@ class BetaBernoulli(ConjugateModel):
             raise ValueError("Not possible to have more positives that totals!")
 
     def fit_priors(self, historical: Data) -> "BetaBernoulli":
-        """The posterior of the history under the default Beta(0.5, 0.5) prior."""
+        """
+        Set the prior to the posterior of the historical data, starting from
+        Beta(0.5, 0.5).
+
+        Parameters
+        ----------
+        historical : Data
+            One 0 or 1 per observation.
+
+        Returns
+        -------
+        self : BetaBernoulli
+            The same model, with the new prior in ``self.prior``.
+        """
         statistics = self.summarize(historical)
         positives = statistics["positives"]
         self.prior = {

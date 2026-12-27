@@ -7,12 +7,13 @@ from .exponential import ExponentialBayesianTest
 from .normal import NormalBayesianTest
 from .poisson import PoissonBayesianTest
 
-__all__ = [
+# the docs follow this order
+__all__ = [  # noqa: RUF022
     "BayesianTest",
     "BinaryBayesianTest",
-    "DeltaLogNormalBayesianTest",
-    "DeltaLognormalBayesianTest",
     "DeltaNormalBayesianTest",
+    "DeltaLognormalBayesianTest",
+    "DeltaLogNormalBayesianTest",
     "DiscreteBayesianTest",
     "ExponentialBayesianTest",
     "NormalBayesianTest",

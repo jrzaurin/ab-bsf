@@ -46,21 +46,71 @@ class _GammaModel(ConjugateModel):
 
 
 class GammaPoisson(_GammaModel):
-    """
-    Gamma-Poisson conjugate model for counts (trades per session, sessions per
-    user). The compared metric is the Poisson rate.
+    r"""
+    Model for counts, e.g. purchases per user, with a Gamma prior on the average count
+    $\lambda$. See ``ConjugateModel`` for the methods.
 
-    - Likelihood: each observation is Poisson(rate). The data enters only
-      through ``totals`` (number of observations) and ``sum_values`` (total
-      count).
-    - Prior: ``rate ~ Gamma(a_prior, b_prior)`` with ``b_prior`` as the rate
-      parameter. Read it as ``a_prior`` events seen over ``b_prior``
-      observations before the experiment (default 0.1 and 0.1, very weak).
-    - Posterior: ``rate | data ~ Gamma(a_prior + sum_values, b_prior +
-      totals)``, with mean ``(a_prior + sum_values) / (b_prior + totals)``.
+    With $n$ observations (``totals``), $y = (y_1, \dots, y_n)$, that add up to $s$
+    (``sum_values``):
 
-    Note: heavily over-dispersed counts (variance >> mean) make the Poisson
-    posterior too narrow; check var/mean before trusting the intervals.
+    $$
+    \begin{aligned}
+    \text{Likelihood:} \quad & y_i \mid \lambda \sim \text{Poisson}(\lambda) \\
+    \text{Prior:} \quad & \lambda \sim \text{Gamma}(a, b) \\
+    \text{Posterior:} \quad & \lambda \mid y \sim \text{Gamma}(a + s, \; b + n)
+    \end{aligned}
+    $$
+
+    The Gamma is the *conjugate* prior of the Poisson, which means that the posterior is
+    another Gamma. This happens because the prior and the likelihood have the same shape
+    as functions of $\lambda$, so multiplying them only adds up the exponents:
+
+    $$
+    \underbrace{\lambda^{s} e^{-n \lambda}}_{\text{likelihood}} \cdot
+    \underbrace{\lambda^{a - 1} e^{-b \lambda}}_{\text{prior}}
+    = \lambda^{a + s - 1} e^{-(b + n) \lambda}
+    $$
+
+    The posterior mean is an average of the prior mean and the observed one, each with
+    the weight of its number of observations:
+
+    $$
+    E[\lambda \mid y] = \frac{a + s}{b + n}
+    = \frac{b \, \frac{a}{b} + n \, \frac{s}{n}}{b + n}
+    $$
+
+    The Poisson assumes that the variance of the counts is equal to their mean. If it is
+    larger, which is common, the posterior is too narrow. See ``PoissonBayesianTest``.
+
+    Choosing the prior
+    ------------------
+    Read $a$ as the events counted in $b$ observations before the experiment. The prior
+    is then worth $b$ observations, with a mean of $a / b$. For example,
+    $\text{Gamma}(20, 10)$ is worth 10 users who made 20 purchases, i.e. 2 each.
+
+    The default, $\text{Gamma}(0.1, 0.1)$, is worth 0.1 observations, so the data
+    decides. It also adds 0.1 events to each variant, which only matters if there are
+    very few: with 1 event in total, the estimate is 10% too high.
+
+    With ``prior_fraction`` (see ``BayesianTest``), $b$ is set to the new weight, and
+    $a$ is multiplied by the same number as $b$. The prior mean does not change.
+
+    Parameters
+    ----------
+    a_prior : float, default 0.1
+        $a$, the events of the prior. It has to be positive.
+    b_prior : float, default 0.1
+        $b$, the observations of the prior. It has to be positive.
+
+    Examples
+    --------
+    300 purchases by 100 users, with a prior of 2 purchases per user that is worth 10
+    users. The estimate is a bit below the observed mean, which is 3:
+
+    >>> model = GammaPoisson(a_prior=20, b_prior=10)
+    >>> posterior_mean = model.posterior_mean({"totals": 100, "sum_values": 300})
+    >>> round(posterior_mean, 2)
+    2.91
     """
 
     def summarize(self, data: Data) -> Statistics:
@@ -70,7 +120,20 @@ class GammaPoisson(_GammaModel):
         return {"totals": int(x.size), "sum_values": float(x.sum())}
 
     def fit_priors(self, historical: Data) -> "GammaPoisson":
-        """The posterior of the history under the default Gamma(0.1, 0.1) prior."""
+        """
+        Set the prior to the posterior of the historical data, starting from
+        Gamma(0.1, 0.1).
+
+        Parameters
+        ----------
+        historical : Data
+            One count per observation.
+
+        Returns
+        -------
+        self : GammaPoisson
+            The same model, with the new prior in ``self.prior``.
+        """
         statistics = self.summarize(historical)
         self.prior = {
             "a_prior": statistics["sum_values"] + WEAK,
@@ -99,24 +162,82 @@ class GammaPoisson(_GammaModel):
 
 
 class GammaExponential(_GammaModel):
-    """
-    Gamma-Exponential conjugate model for positive durations (session time, time
-    to first trade). The compared metric is the mean duration, ``1 / rate``. Use
-    ``evaluate(min_is_best=True)`` when shorter is better.
+    r"""
+    Model for durations, e.g. minutes until the first purchase, with a Gamma prior on
+    the rate $\lambda$. The metric that is compared is the mean duration, $1 / \lambda$.
+    See ``ConjugateModel`` for the methods.
 
-    - Likelihood: each observation is Exponential(rate). The data enters only
-      through ``totals`` (number of observations) and ``sum_values`` (total
-      time).
-    - Prior: ``rate ~ Gamma(a_prior, b_prior)`` with ``b_prior`` as the rate
-      parameter. Read it as ``a_prior`` events seen over ``b_prior`` units of
-      time before the experiment (default 0.1 and 0.1, very weak).
-    - Posterior: ``rate | data ~ Gamma(a_prior + totals, b_prior +
-      sum_values)``. The mean duration ``1 / rate`` is then Inverse-Gamma, with
-      mean ``(b_prior + sum_values) / (a_prior + totals - 1)``.
+    With $n$ observations (``totals``), $y = (y_1, \dots, y_n)$, that add up to $s$
+    (``sum_values``):
 
-    Conjugacy means the posterior stays in the prior's family, so the update has
-    a closed form. Variants are compared by drawing the rate from each posterior
-    and inverting it.
+    $$
+    \begin{aligned}
+    \text{Likelihood:} \quad & y_i \mid \lambda \sim \text{Exponential}(\lambda) \\
+    \text{Prior:} \quad & \lambda \sim \text{Gamma}(a, b) \\
+    \text{Posterior:} \quad & \lambda \mid y \sim \text{Gamma}(a + n, \; b + s)
+    \end{aligned}
+    $$
+
+    $\lambda$ is the number of events per unit of time: if the mean duration is 20
+    minutes, $\lambda$ is $1 / 20$ per minute.
+
+    The Gamma is the *conjugate* prior of the Exponential, which means that the
+    posterior is another Gamma. This happens because the prior and the likelihood have
+    the same shape as functions of $\lambda$, so multiplying them only adds up the
+    exponents:
+
+    $$
+    \underbrace{\lambda^{n} e^{-s \lambda}}_{\text{likelihood}} \cdot
+    \underbrace{\lambda^{a - 1} e^{-b \lambda}}_{\text{prior}}
+    = \lambda^{a + n - 1} e^{-(b + s) \lambda}
+    $$
+
+    The samples of the mean duration are $1 / \lambda$ for each sample of $\lambda$. Its
+    posterior mean is exact:
+
+    $$
+    E\left[\frac{1}{\lambda} \mid y\right] = \frac{b + s}{a + n - 1}
+    $$
+
+    The Exponential assumes that the standard deviation of the durations is equal to
+    their mean. If it is larger, the posterior is too narrow. See
+    ``ExponentialBayesianTest``.
+
+    Choosing the prior
+    ------------------
+    Read $a$ as the number of durations seen before the experiment, and $b$ as their
+    sum. The prior is then worth $a$ observations, with a mean of about $b / a$ (exactly
+    $b / (a - 1)$, if $a > 1$). For example, $a = 11$ and $b = 300$ is a prior mean of
+    30 minutes.
+
+    The default, $\text{Gamma}(0.1, 0.1)$, is very weak, with two exceptions:
+
+    - **Few observations.** The estimate is above the average of the data: about 20%
+      with 5 observations, 10% with 10 and 2% with 50.
+    - **Durations much smaller than 1.** $b$ is in the units of the data, so 0.1 can be
+      a lot. With 100 observations and a mean of 0.001, the estimate is 0.002, twice as
+      much. Use smaller units, e.g. seconds instead of hours, or a smaller ``b_prior``.
+
+    With ``prior_fraction`` (see ``BayesianTest``), $a$ is set to the new weight, and
+    $b$ is multiplied by the same number as $a$, so $b / a$ does not change.
+
+    Parameters
+    ----------
+    a_prior : float, default 0.1
+        $a$, the number of durations of the prior. It has to be positive.
+    b_prior : float, default 0.1
+        $b$, the sum of those durations, in the units of the data. It has to be
+        positive.
+
+    Examples
+    --------
+    100 durations with a mean of 20 minutes, and a prior mean of 30. The estimate is a
+    bit above the observed mean:
+
+    >>> model = GammaExponential(a_prior=11, b_prior=300)
+    >>> posterior_mean = model.posterior_mean({"totals": 100, "sum_values": 2000})
+    >>> round(posterior_mean, 2)
+    20.91
     """
 
     def summarize(self, data: Data) -> Statistics:
@@ -124,7 +245,20 @@ class GammaExponential(_GammaModel):
         return {"totals": int(x.size), "sum_values": float(x.sum())}
 
     def fit_priors(self, historical: Data) -> "GammaExponential":
-        """The posterior of the history under the default Gamma(0.1, 0.1) prior."""
+        """
+        Set the prior to the posterior of the historical data, starting from
+        Gamma(0.1, 0.1).
+
+        Parameters
+        ----------
+        historical : Data
+            One duration per observation.
+
+        Returns
+        -------
+        self : GammaExponential
+            The same model, with the new prior in ``self.prior``.
+        """
         statistics = self.summarize(historical)
         self.prior = {
             "a_prior": statistics["totals"] + WEAK,

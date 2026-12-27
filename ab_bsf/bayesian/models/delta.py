@@ -9,28 +9,97 @@ from ab_bsf.bayesian.models.normal_inverse_gamma import NormalInverseGamma
 
 
 class DeltaNormal(ConjugateModel):
-    """
-    Model for zero-inflated data whose non-zero values can be positive or
-    negative (P&L, net deposits), made of two conjugate models.
+    r"""
+    Model for data with many zeros whose other values can be positive or negative, e.g.
+    profit per visitor after refunds and costs. See ``ConjugateModel`` for the methods.
 
-    Each variant's data is split in two parts, modelled independently:
+    It splits the data of a variant into two parts, each with its own conjugate model:
 
-    1. Whether an observation is non-zero, with a ``BetaBernoulli`` model:
-       ``non_zeros`` out of ``totals`` is Binomial(totals, p), the prior is ``p
-       ~ Beta(a_prior_beta, b_prior_beta)`` and the posterior is
-       ``Beta(a_prior_beta + non_zeros, b_prior_beta + totals - non_zeros)``.
-    2. The size of the non-zero values, with a ``NormalInverseGamma`` model:
-       they are Normal(mu, sigma^2) with both parameters unknown, the prior is
-       ``sigma^2 ~ InverseGamma(a_prior_ig, b_prior_ig)`` and ``mu | sigma^2 ~
-       Normal(m_prior, sigma^2 / w_prior)``, where ``w_prior`` is the prior's
-       weight in pseudo-observations. The posterior has the same form.
+    1. **How many values are not zero**, with ``BetaBernoulli``. The parameter is $p$,
+       the probability that a value is not zero.
+    2. **How big those values are**, with ``NormalInverseGamma``. The parameters are
+       their mean, $\mu$, and their variance, $\sigma^2$.
 
-    The compared metric is the mean per observation, ``p x mu``. Variants are
-    compared by drawing from both posteriors and multiplying the draws. The
-    ``posterior_mean`` is exact: E[p] x E[mu], since both parts are independent.
+    For observation $i$:
 
-    When a prior is weighted, the Beta part is worth ``weight`` observations and
-    the Normal part ``weight`` times the prior's share of non-zero values.
+    $$
+    y_i =
+    \begin{cases}
+    0 & \text{with probability } 1 - p \\
+    z_i, \quad z_i \sim \mathcal{N}(\mu, \sigma^2) & \text{with probability } p
+    \end{cases}
+    $$
+
+    With $n$ observations (``totals``), $y = (y_1, \dots, y_n)$, of which $k$ are not zero
+    (``non_zeros``):
+
+    $$
+    \begin{aligned}
+    \text{Likelihood:} \quad & k \mid p \sim \text{Binomial}(n, p) \\
+    & z_i \mid \mu, \sigma^2 \sim \mathcal{N}(\mu, \sigma^2) \\
+    \text{Prior:} \quad & p \sim \text{Beta}(a_{beta}, b_{beta}) \\
+    & \mu, \sigma^2 \sim \text{NIG}(m, w, a, b) \\
+    \text{Posterior:} \quad & p \mid y \sim
+    \text{Beta}(a_{beta} + k, \; b_{beta} + n - k) \\
+    & \mu, \sigma^2 \mid y \sim \text{NIG}(m_{post}, w_{post}, a_{post}, b_{post})
+    \end{aligned}
+    $$
+
+    NIG is the Normal-Inverse-Gamma. ``NormalInverseGamma`` has the formulas of its
+    posterior, which here only uses the $k$ non-zero values.
+
+    The metric that is compared is the mean per observation, including the zeros:
+
+    $$
+    \theta = p \, \mu
+    $$
+
+    The posterior of each part is exact, but their product does not have a known
+    distribution, so its samples are obtained by multiplying those of $p$ and $\mu$. The posterior mean is exact, because the two parts are
+    independent:
+
+    $$
+    E[\theta \mid y] = E[p \mid y] \cdot E[\mu \mid y]
+    $$
+
+    If a variant has no non-zero values, its metric is 0, whatever the prior.
+
+    Weight of the prior
+    -------------------
+    With ``prior_fraction`` (see ``BayesianTest``), the prior of the first part is worth
+    $w$ observations. The second part only has the non-zero values, so its prior is
+    worth $w$ times the share of non-zero values in the prior,
+    $a_{beta} / (a_{beta} + b_{beta})$. For example, if 30% of the historical values are
+    not zero, a weight of 200 users is 200 for the first part and 60 for the second.
+
+    Parameters
+    ----------
+    a_prior_beta : float, default 0.5
+        $a_{beta}$, from the prior of $p$: non-zero values. See ``BetaBernoulli``.
+    b_prior_beta : float, default 0.5
+        $b_{beta}$, from the prior of $p$: zeros.
+    m_prior : float, default 1
+        Prior mean of the non-zero values. See ``NormalInverseGamma`` for this and the
+        next three.
+    a_prior_ig : float, default 0
+        $a$ of the prior of the variance.
+    b_prior_ig : float, default 0
+        $b$ of the prior of the variance.
+    w_prior : float, default 0.01
+        Weight of ``m_prior``, in number of non-zero values. The default is very low, so
+        ``m_prior`` hardly moves the mean.
+
+    Examples
+    --------
+    Ten visitors, of which two bought something and one asked for a refund:
+
+    >>> model = DeltaNormal()
+    >>> statistics = model.summarize([0, 0, 0, 0, 0, 0, 20, -5, 30, 0])
+    >>> statistics["totals"], statistics["non_zeros"], statistics["sum_values"]
+    (10, 3, 45.0)
+    >>> posterior_mean = model.posterior_mean(statistics)
+    >>> round(posterior_mean, 2)
+    4.76
     """
 
     count_key = "non_zeros"
@@ -72,7 +141,22 @@ class DeltaNormal(ConjugateModel):
         self.presence.validate(self._parts(statistics)[0])
 
     def fit_priors(self, historical: Data) -> "DeltaNormal":
-        """Fit the Beta part to the non-zero share and the Normal part to the values."""
+        """
+        Set the prior of both parts from historical data: the first one from the share
+        of non-zero values, and the second one from the values themselves (their logs in
+        ``DeltaLognormal``).
+
+        Parameters
+        ----------
+        historical : Data
+            One value per observation, including the zeros. It needs at least two
+            non-zero values.
+
+        Returns
+        -------
+        self : DeltaNormal
+            The same model, with the new prior in ``self.prior``.
+        """
         x = np.asarray(historical, dtype=float)
         non_zero = self._non_zero(x)
         self.magnitude.fit_priors(self._magnitude_values(x[non_zero]))
@@ -142,31 +226,102 @@ class DeltaNormal(ConjugateModel):
 
 
 class DeltaLognormal(DeltaNormal):
-    """
-    Model for zero-inflated, right-skewed data (revenue or volume per session),
-    made of two conjugate models.
+    r"""
+    Model for data with many zeros whose other values are positive, with a few very
+    large ones, e.g. revenue per visitor. See ``ConjugateModel`` for the methods.
 
-    Like ``DeltaNormal``, each variant's data is split in a Beta part (whether
-    an observation is non-zero, with ``positives`` out of ``totals``) and a
-    Normal-Inverse-Gamma part, but the non-zero values are assumed lognormal, so
-    the Normal-Inverse-Gamma model applies to their logs: ``mu`` and ``sigma^2``
-    are the mean and variance of ``log(value)``, and ``m_prior`` is in log space
-    (``m_prior=1`` means a geometric mean of e).
+    It has the same two parts as ``DeltaNormal``, but the positive values follow a
+    lognormal distribution:
 
-    The compared metric is the mean per observation, which combines both parts:
-    ``p x exp(mu + sigma^2 / 2)``, i.e. $P$(non-zero) x $E$[value | non-zero].
-    Variants are compared by drawing from both posteriors and multiplying the
-    draws.
+    $$
+    y_i =
+    \begin{cases}
+    0 & \text{with probability } 1 - p \\
+    e^{z_i}, \quad z_i \sim \mathcal{N}(\mu, \sigma^2) & \text{with probability } p
+    \end{cases}
+    $$
 
-    The ``posterior_mean`` is a closed form, ``P(non-zero) x exp(m_post + b_post
-    / (2 * a_post))``, where the variance is a plug-in point estimate. Averaging
-    the draws instead is unstable with few non-zero values, since E[exp(sigma^2
-    / 2)] is infinite when sigma^2 is Inverse-Gamma.
+    1. **How many values are positive**, $p$, with ``BetaBernoulli``.
+    2. **How big they are**, with ``NormalInverseGamma`` on their logs. $\mu$ and
+       $\sigma^2$ are then the mean and the variance of the logs, not of the values.
+
+    With $n$ observations (``totals``), $y = (y_1, \dots, y_n)$, of which $k$ are positive
+    (``positives``) and have logs $z_1, \dots, z_k$:
+
+    $$
+    \begin{aligned}
+    \text{Likelihood:} \quad & k \mid p \sim \text{Binomial}(n, p) \\
+    & z_i \mid \mu, \sigma^2 \sim \mathcal{N}(\mu, \sigma^2) \\
+    \text{Prior:} \quad & p \sim \text{Beta}(a_{beta}, b_{beta}) \\
+    & \mu, \sigma^2 \sim \text{NIG}(m, w, a, b) \\
+    \text{Posterior:} \quad & p \mid y \sim
+    \text{Beta}(a_{beta} + k, \; b_{beta} + n - k) \\
+    & \mu, \sigma^2 \mid y \sim \text{NIG}(m_{post}, w_{post}, a_{post}, b_{post})
+    \end{aligned}
+    $$
+
+    NIG is the Normal-Inverse-Gamma. ``NormalInverseGamma`` has the formulas of its
+    posterior, which here only uses the $k$ logs.
+
+    The metric that is compared is the mean per observation, including the zeros:
+
+    $$
+    \theta = p \, e^{\mu + \sigma^2 / 2}
+    $$
+
+    The first factor is the share of positive values and the second one is their mean.
+    $\sigma^2$ is there because the mean of a lognormal depends on the large values: the
+    more spread the logs are, the higher the mean.
+
+    Posterior mean
+    --------------
+    Averaging the samples of $\theta$ does not work with few positive values. Some
+    samples of $\sigma^2$ are then very large, and the exponential makes them dominate
+    the average. In fact, the exact mean is infinite. ``posterior_mean`` uses a single
+    value of each parameter instead, which is an approximation, but a stable one:
+
+    $$
+    \hat{\theta} = E[p \mid y] \cdot
+    \exp\left(m_{post} + \frac{b_{post}}{2 \, a_{post}}\right)
+    $$
+
+    where $m_{post}$, $a_{post}$ and $b_{post}$ are the parameters of the posterior of
+    ``NormalInverseGamma``, and $b_{post} / a_{post}$ is an estimate of $\sigma^2$.
+
+    If a variant has no positive values, its metric is 0, whatever the prior.
 
     Parameters
     ----------
-    min_positive : values <= min_positive count as zeros, e.g. to drop dust
-    trades that would otherwise create a second mode in log space.
+    a_prior_beta : float, default 0.5
+        $a_{beta}$, from the prior of $p$: positive values. See ``BetaBernoulli``.
+    b_prior_beta : float, default 0.5
+        $b_{beta}$, from the prior of $p$: zeros.
+    m_prior : float, default 1
+        Prior mean of the logs, not of the values: use ``np.log(20)`` for typical values
+        around 20. See ``NormalInverseGamma`` for this and the next three.
+    a_prior_ig : float, default 0
+        $a$ of the prior of the variance of the logs.
+    b_prior_ig : float, default 0
+        $b$ of the prior of the variance of the logs.
+    w_prior : float, default 0.01
+        Weight of ``m_prior``, in number of positive values. The default is very low, so
+        ``m_prior`` hardly moves the mean.
+    min_positive : float, default 0.0
+        Values up to this one count as zeros. Use it if there are tiny values, e.g.
+        payments of 0.01. Their logs are very far from the others, which makes
+        $\sigma^2$, and with it the mean, much larger than it should be.
+
+    Examples
+    --------
+    Ten visitors, of which three bought something:
+
+    >>> model = DeltaLognormal()
+    >>> statistics = model.summarize([0, 0, 0, 0, 0, 0, 20, 5, 30, 0])
+    >>> statistics["totals"], statistics["positives"], statistics["sum_values"]
+    (10, 3, 55.0)
+    >>> posterior_mean = model.posterior_mean(statistics)
+    >>> round(posterior_mean, 2)
+    6.15
     """
 
     count_key = "positives"
@@ -225,7 +380,7 @@ class DeltaLognormal(DeltaNormal):
     def _magnitude_samples(
         self, statistics: Statistics, sim_count: int, rng: np.random.Generator
     ) -> np.ndarray:
-        mu, sigma_2 = self.magnitude.posterior_draws(statistics, sim_count, rng)
+        mu, sigma_2 = self.magnitude.parameter_samples(statistics, sim_count, rng)
         return np.exp(mu + sigma_2 / 2)
 
     def _magnitude_mean(self, statistics: Statistics) -> float:

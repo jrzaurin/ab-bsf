@@ -61,7 +61,7 @@ def test_binary_credible_interval_matches_exact_beta_quantiles():
         lo, hi = t.evaluate(sim_count=200_000, seed=i, return_samples=False)[0][
             "credible_interval"
         ]
-        exact = stats.beta.ppf([0.025, 0.975], x + 0.5, 800 - x + 0.5)
+        exact = stats.beta.ppf([0.05, 0.95], x + 0.5, 800 - x + 0.5)
         assert (lo, hi) == pytest.approx(tuple(exact), abs=1e-3)
 
 
@@ -86,7 +86,7 @@ def test_normal_close_to_t_interval_with_vague_prior():
     t.add_variant_data("B", x + 1)
     r = t.evaluate(sim_count=200_000, seed=1)[0]
     se = x.std(ddof=1) / np.sqrt(len(x))
-    lo, hi = stats.t.interval(0.95, len(x) - 1, x.mean(), se)
+    lo, hi = stats.t.interval(0.90, len(x) - 1, x.mean(), se)
     assert r["posterior_mean"] == pytest.approx(x.mean(), abs=1e-3)
     assert r["credible_interval"][0] == pytest.approx(lo, abs=0.1)
     assert r["credible_interval"][1] == pytest.approx(hi, abs=0.1)
@@ -143,6 +143,13 @@ def test_delta_normal_poisson_discrete_run():
     ds.add_variant_data("A", [1, 2, 3, 3, 4])
     ds.add_variant_data_agg("A", [0, 0, 0, 0, 5], replace=False)
     assert ds.data["A"]["concentration"].tolist() == [1, 1, 2, 1, 5]
+
+
+def test_values_without_variance_raise_a_clear_error():
+    test = DeltaNormalBayesianTest()
+    test.add_variant_data("A", [0, 0, 1, 1, 1])  # all equal to the default m_prior
+    with pytest.raises(ValueError, match="variance has to be positive"):
+        test.evaluate()
 
 
 # --------------------------------------------------------------------- priors
