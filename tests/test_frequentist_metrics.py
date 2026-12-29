@@ -44,6 +44,21 @@ def test_t_test_matches_scipy_welch():
     )
 
 
+def test_smaller_is_larger_with_the_groups_swapped():
+    rng = np.random.default_rng(0)
+    low, high = rng.normal(10, 2, 300), rng.normal(10.5, 4, 500)
+    smaller, larger = (
+        t_test(df, "y", alternative=alternative)["treatment_vs_control"]
+        for df, alternative in (
+            (two_groups(high, low), "smaller"),
+            (two_groups(low, high), "larger"),
+        )
+    )
+    assert smaller["p_values"] == pytest.approx(larger["p_values"])
+    assert smaller["ci_upper"] == pytest.approx(-larger["ci_lower"])
+    assert smaller["ci_lower"] == -np.inf
+
+
 def test_t_test_rejects_missing_values():
     with pytest.raises(ValueError, match="missing values"):
         t_test(two_groups([1.0, 2.0, np.nan], [1.0, 2.0, 3.0]), "y")
@@ -177,6 +192,24 @@ def test_regressions_fixed_vs_mixed():
     two_sided = summarise_treatment_effects(row, alternative="two-sided")["treatment"]
     assert two_sided["p_value"] == pytest.approx(row.pvalues.iloc[1])
     assert fe["treatment"]["p_value"] == pytest.approx(row.pvalues.iloc[1] / 2)
+
+
+@pytest.mark.parametrize(
+    "regression", [fixed_effects_linear_regression, fixed_effects_logistic_regression]
+)
+def test_cluster_col_ignores_repeated_rows(regression):
+    df = make_conversion_data(n_days=3, users_per_day=1000)
+    df["user"] = np.arange(len(df))
+    repeated = pd.concat([df] * 4)
+
+    def standard_error(data, cluster_col=None):
+        result = regression(data, "day", "conversion", cluster_col=cluster_col)
+        return result.bse.iloc[1]
+
+    # the same rows 4 times add no information, but without clusters the error halves
+    expected = standard_error(df)
+    assert standard_error(repeated, "user") == pytest.approx(expected, rel=0.01)
+    assert standard_error(repeated) == pytest.approx(expected / 2, rel=0.01)
 
 
 def test_prepare_data_for_analysis():
