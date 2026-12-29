@@ -5,11 +5,12 @@ from .dirichlet_multinomial import DirichletMultinomial
 from .gamma import GammaExponential, GammaPoisson
 from .normal_inverse_gamma import NormalInverseGamma
 
-__all__ = [
-    "BetaBernoulli",
+# the docs follow this order
+__all__ = [  # noqa: RUF022
     "ConjugateModel",
-    "DeltaLognormal",
+    "BetaBernoulli",
     "DeltaNormal",
+    "DeltaLognormal",
     "DirichletMultinomial",
     "GammaExponential",
     "GammaPoisson",

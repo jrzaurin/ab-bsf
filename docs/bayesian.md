@@ -1,9 +1,43 @@
 # Bayesian
 
-Each experiment class pairs a likelihood with its conjugate model, and the model
-(with its prior) is shared by all variants.
+## How it works
 
-| Experiment | Model | Prior (default) | Compared metric |
+A Bayesian test starts from what we believe about the metric before the experiment
+(the *prior*) and updates it with the data (the *likelihood*). The result is the
+*posterior*: how likely each value of the metric is, given both.
+
+$$
+\underbrace{P(\theta \mid \text{data})}_{\text{posterior}} \propto
+\underbrace{P(\text{data} \mid \theta)}_{\text{likelihood}} \cdot
+\underbrace{P(\theta)}_{\text{prior}}
+$$
+
+In general, the posterior has no simple formula and has to be approximated with a long
+simulation (MCMC). Here, the prior of each model is chosen to match its likelihood, so
+that the posterior belongs to the same family as the prior. This is called
+*conjugacy*, and it makes the posterior exact and immediate. For example, for a
+conversion rate with a $\text{Beta}(0.5, 0.5)$ prior, 110 conversions out of 1,000 users
+give
+
+$$
+\text{Beta}(0.5 + 110, \; 0.5 + 890) = \text{Beta}(110.5, \; 890.5).
+$$
+
+Simulation is only needed at the end, to compare the variants. We take random samples
+from the posterior of each one (Monte Carlo) and count, for example, how often the
+treatment beats the control. The samples come directly from the exact posterior, so
+they take a moment and there is no convergence to check.
+
+The two delta models, for metrics with many zeros, combine two conjugate models: one
+for how many values are not zero and another for how big they are. Both posteriors are
+exact, and their samples are multiplied at the end.
+
+## Tests and models
+
+Each test has its own model, whose prior is shared by all variants. The tests explain
+when to use them, and the models have the maths.
+
+| Test | Model | Prior (default) | Compared metric |
 | --- | --- | --- | --- |
 | `BinaryBayesianTest` | `BetaBernoulli` | $p \sim \text{Beta}(0.5, 0.5)$ | $p$ |
 | `NormalBayesianTest` | `NormalInverseGamma` | $\sigma^2 \sim \text{InvGamma}(a, b)$, $\mu \mid \sigma^2 \sim \mathcal{N}(m, \sigma^2 / w)$ | $\mu$ |
@@ -11,14 +45,7 @@ Each experiment class pairs a likelihood with its conjugate model, and the model
 | `ExponentialBayesianTest` | `GammaExponential` | $\lambda \sim \text{Gamma}(0.1, 0.1)$ | $1 / \lambda$ |
 | `DeltaNormalBayesianTest` | `DeltaNormal` | Beta for non-zeros, Normal-Inverse-Gamma for their values | $p \, \mu$ |
 | `DeltaLognormalBayesianTest` | `DeltaLognormal` | Beta for positives, Normal-Inverse-Gamma for their logs | $p \, e^{\mu + \sigma^2 / 2}$ |
-| `DiscreteBayesianTest` | `DirichletMultinomial` | $\pi \sim \text{Dir}(1, \dots, 1)$ | $\sum_k \pi_k c_k$ |
-
-For example, with `BetaBernoulli` a variant with $n$ observations and $x$
-conversions has posterior
-
-$$
-p \mid x \sim \text{Beta}(a + x, \; b + n - x).
-$$
+| `DiscreteBayesianTest` | `DirichletMultinomial` | $\pi \sim \text{Dir}(1/K, \dots, 1/K)$ | $\sum_k \pi_k c_k$ |
 
 ## Evaluating a test
 
