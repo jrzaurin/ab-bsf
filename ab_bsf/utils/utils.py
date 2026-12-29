@@ -4,9 +4,7 @@ import functools
 import inspect
 from collections.abc import Callable
 
-import numpy as np
-
-__all__ = ["alias_params", "check_list_lengths", "safe_divide"]
+__all__ = ["alias_params"]
 
 
 def alias_params(**aliases: str | list[str]) -> Callable:
@@ -53,18 +51,3 @@ def alias_params(**aliases: str | list[str]) -> Callable:
         return wrapper
 
     return decorator
-
-
-def check_list_lengths(lists: list[list]) -> None:
-    """Raise if the given lists do not all have the same length."""
-    it = iter(lists)
-    the_len = len(next(it))
-    if not all(len(i) == the_len for i in it):
-        raise ValueError("Not all lists have same length!")
-
-
-def safe_divide(num: float, den: float) -> float:
-    """num / den, or inf/nan when den is zero."""
-    if den == 0:
-        return float("nan") if num == 0 else float(np.sign(num) * np.inf)
-    return num / den

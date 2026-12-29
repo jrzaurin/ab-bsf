@@ -212,3 +212,12 @@ def test_fit_priors_dominate_data_when_weighted_heavily(likelihood):
 
     assert posterior_mean(1e-6) == pytest.approx(np.mean(data), rel=0.15)
     assert posterior_mean(1e6) == pytest.approx(np.mean(history), rel=0.1)
+
+
+@pytest.mark.parametrize("likelihood", list(EXPERIMENTS))
+def test_raw_equals_aggregated(likelihood):
+    data = _draws(np.random.default_rng(0), 1000, scale=1)[likelihood]
+    test = EXPERIMENTS[likelihood]()
+    test.add_variant_data("raw", data)
+    test.add_variant_data_agg("aggregated", **test.model.summarize(data))
+    np.testing.assert_equal(test.data["aggregated"], test.data["raw"])

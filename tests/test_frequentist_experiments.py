@@ -90,6 +90,12 @@ def test_continuous_unequal_std():
     assert t.power_given_sample_size(105, n1) == pytest.approx(0.8, abs=0.005)
 
 
+def test_continuous_mde_inverts_power():
+    t = ContinuousFrequentistTest(n1=500, mean1=100, std1=10, std2=30, ratio=2.0)
+    _, target = t.minimum_detectable_effect()
+    assert t.power_given_sample_size(target) == pytest.approx(0.8)
+
+
 def test_alias_params():
     assert ContinuousFrequentistTest(n_control=10, mean1=5, std1=1).n1 == 10
     with pytest.raises(TypeError):
@@ -125,6 +131,27 @@ def test_delta_lognormal_mde_split_lift_inverts_power(conversion_share):
     )
     _, target = t.mde_split_lift()
     assert t.power_given_sample_size(target) == pytest.approx(0.8)
+
+
+# with std_log 0.5 the conversion part needs the larger lift, and with 2 the magnitude
+@pytest.mark.parametrize("std_log", [0.5, 2])
+def test_delta_lognormal_mde_is_that_of_the_least_sensitive_part(std_log):
+    def design(conversion_share):
+        return DeltaLognormalFrequentistTest(
+            n1=5000,
+            conversion_rate=0.3,
+            mean_positive=35,
+            std_log=std_log,
+            conversion_share=conversion_share,
+        )
+
+    _, target = design(0.5).minimum_detectable_effect()
+    only_magnitude, only_conversion = (
+        design(share).power_given_sample_size(target) for share in (0, 1)
+    )
+    # the part without effect is still significant 5% of the time (alpha / 2)
+    expected = 1 - (1 - 0.8) * (1 - 0.05)
+    assert min(only_magnitude, only_conversion) == pytest.approx(expected)
 
 
 def test_delta_lognormal_sample_size_achieves_power_by_simulation():

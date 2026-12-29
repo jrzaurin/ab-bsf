@@ -37,6 +37,9 @@ include = ["ab_bsf*"]
 testpaths = ["tests", "ab_bsf"]
 addopts = "--doctest-modules"
 
+[tool.coverage.run]
+omit = ["*/__init__.py"]
+
 [tool.ruff]
 line-length = 88
 

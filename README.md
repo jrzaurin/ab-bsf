@@ -2,6 +2,14 @@
   <img src="docs/images/logo.svg" alt="ab-bsf logo" width="200">
 </p>
 
+[![python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue.svg)](https://www.python.org/)
+[![ci](https://github.com/jrzaurin/ab-bsf/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jrzaurin/ab-bsf/actions/workflows/ci.yml)
+[![docs](https://github.com/jrzaurin/ab-bsf/actions/workflows/docs.yml/badge.svg?branch=main)](https://jrzaurin.github.io/ab-bsf/)
+[![codecov](https://codecov.io/gh/jrzaurin/ab-bsf/branch/main/graph/badge.svg)](https://codecov.io/gh/jrzaurin/ab-bsf)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![Maintained? yes](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/jrzaurin/ab-bsf/graphs/commit-activity)
+[![contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg)](https://github.com/jrzaurin/ab-bsf/issues)
+
 # ab-bsf
 
 Bayesian and frequentist A/B testing in one package: plan an experiment, then
