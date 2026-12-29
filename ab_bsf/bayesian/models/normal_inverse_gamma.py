@@ -11,20 +11,34 @@ class NormalInverseGamma(ConjugateModel):
     prior on the mean $\mu$ and the variance $\sigma^2$. The metric that is compared is
     $\mu$. See ``ConjugateModel`` for the methods.
 
+    It has two methods that the other models do not have, ``posterior_parameters`` and
+    ``parameter_samples``. The usual ones only return the metric, $\mu$, but
+    ``DeltaLognormal`` is built on this model and also needs $\sigma^2$.
+
     With $n$ observations (``totals``), $y = (y_1, \dots, y_n)$, whose average is $\bar{y}$:
 
     $$
     \begin{aligned}
     \text{Likelihood:} \quad & y_i \mid \mu, \sigma^2 \sim \mathcal{N}(\mu, \sigma^2) \\
-    \text{Prior:} \quad & \sigma^2 \sim \text{InvGamma}(a, b), \quad
-    \mu \mid \sigma^2 \sim \mathcal{N}(m, \sigma^2 / w) \\
-    \text{Posterior:} \quad & \sigma^2 \mid y \sim \text{InvGamma}(a_{post}, b_{post}), \quad
-    \mu \mid \sigma^2, y \sim \mathcal{N}(m_{post}, \sigma^2 / w_{post})
+    \text{Prior:} \quad & \sigma^2 \sim \text{InvGamma}(a, b) \\
+    & \mu \mid \sigma^2 \sim \mathcal{N}(m, \sigma^2 / w) \\
+    \text{Posterior:} \quad & \sigma^2 \mid y \sim \text{InvGamma}(a_{post}, b_{post}) \\
+    & \mu \mid \sigma^2, y \sim \mathcal{N}(m_{post}, \sigma^2 / w_{post})
     \end{aligned}
     $$
 
-    The prior has two steps because there are two unknowns: first the variance, and then
-    the mean given that variance. The parameters of the posterior are:
+    In words:
+
+    - **Likelihood:** each value is random, from a normal distribution with the real mean
+      and variance, which we do not know.
+    - **Prior:** before the experiment, we think that the variance is around $b / a$ and,
+      given that variance, that the mean is around $m$, as if we had already seen $w$
+      observations.
+    - **Posterior:** the same, updated with the data. The variance is around
+      $b_{post} / a_{post}$ and the mean is around $m_{post}$, as if we had seen $w_{post}$
+      observations.
+
+    The parameters of the posterior are:
 
     $$
     \begin{aligned}
@@ -74,9 +88,11 @@ class NormalInverseGamma(ConjugateModel):
     narrow, and if they are all equal to ``m_prior``, there is an error. A prior for the
     variance, e.g. with ``fit_priors``, solves both.
 
-    With ``prior_fraction`` (see ``BayesianTest``), $w$ is set to the new weight, and $a$
-    and $b$ are multiplied by the same number as $w$. The mean and the variance of the
-    prior do not change.
+    ``prior_fraction`` (see ``BayesianTest``) reduces the weight of the prior without
+    changing its mean or its variance. For example, take a prior worth 5,000 sessions
+    with a mean of 40 minutes and a variance of 100: $m = 40$, $w = 5000$, $a = 2500$ and
+    $b = 250000$. To make it worth 200, $w$, $a$ and $b$ are multiplied by $200 / 5000$,
+    which gives $w = 200$, $a = 100$ and $b = 10000$. $m$ and $b / a$ do not change.
 
     Parameters
     ----------
@@ -186,8 +202,7 @@ class NormalInverseGamma(ConjugateModel):
         self, statistics: Statistics
     ) -> tuple[float, float, float, float]:
         """
-        Parameters of the posterior, with the formulas above. ``DeltaLognormal`` needs
-        them for its posterior mean.
+        Parameters of the posterior, with the formulas above.
 
         Parameters
         ----------

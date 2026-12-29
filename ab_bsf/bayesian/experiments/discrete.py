@@ -22,10 +22,12 @@ class DiscreteBayesianTest(BayesianTest):
     - The mean is what you want to compare. Two variants can have the same mean with very
       different ratings, e.g. all 3 stars, or half 1 and half 5. ``evaluate`` returns the
       count of each value in ``concentration``.
-    - The categories do not cover much more than the data, e.g. from 0 to 100 if almost
-      all the values are around 10. Otherwise, the prior matters more than it should. See
-      "Choosing the prior" in ``DirichletMultinomial``.
-    - The observations are independent, e.g. one per user. See ``BinaryBayesianTest``.
+    - The values are not all in a small part of the categories. For example, if the
+      categories go from 0 to 100 but almost all the values are around 10, the prior pulls
+      the mean towards 50, the centre. It matters with little data. See "Choosing the
+      prior" in ``DirichletMultinomial``.
+    - The observations are independent, e.g. one per user instead of one per session.
+      Otherwise, the results look more certain than they are.
 
     Parameters
     ----------

@@ -59,13 +59,16 @@ class DirichletMultinomial(ConjugateModel):
     and the data decides. With two categories, it is the default of ``BetaBernoulli``.
 
     It still pulls the mean a bit towards the centre of the categories, which matters
-    with very few observations or if the categories cover much more than the data. For
-    example, with the 101 categories from 0 to 100, 20 observations with an average of 10
-    give an estimate of 11.9. In that case, use only the categories that are possible in
-    practice, or ``NormalInverseGamma``.
+    with very few observations or if the centre is far from the data. For example, if the
+    categories go from 0 to 100, the centre is 50, and 20 observations with an average of
+    10 give an estimate of 11.9. In that case, use only the categories that are possible
+    in practice, or ``NormalInverseGamma``.
 
-    With ``prior_fraction`` (see ``BayesianTest``), all the $\alpha_k$ are multiplied by
-    the same number so that they add up to the new weight. The prior mean does not change.
+    ``prior_fraction`` (see ``BayesianTest``) reduces the weight of the prior without
+    changing its mean. For example, take a prior worth 5,000 ratings from 1 to 5 stars:
+    $\alpha = (500, 500, 1000, 2000, 1000)$. To make it worth 200, all the $\alpha_k$ are
+    multiplied by $200 / 5000$, which gives $(20, 20, 40, 80, 40)$. The mean is still 3.5
+    stars.
 
     Parameters
     ----------

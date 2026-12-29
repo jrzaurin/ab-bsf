@@ -54,13 +54,16 @@ class DeltaNormal(ConjugateModel):
     \theta = p \, \mu
     $$
 
-    The posterior of each part is exact, but their product does not have a known
-    distribution, so its samples are obtained by multiplying those of $p$ and $\mu$. The posterior mean is exact, because the two parts are
-    independent:
+    The posteriors of $p$ and $\mu$ have a formula, and so does the posterior mean of
+    $\theta$, because $p$ and $\mu$ are independent:
 
     $$
     E[\theta \mid y] = E[p \mid y] \cdot E[\mu \mid y]
     $$
+
+    Everything else about $\theta$ (credible intervals, probability of being best,
+    expected loss and relative difference) comes from its samples, which are obtained by
+    multiplying those of $p$ and $\mu$.
 
     If a variant has no non-zero values, its metric is 0, whatever the prior.
 
@@ -114,14 +117,14 @@ class DeltaNormal(ConjugateModel):
         b_prior_ig: float = 0,
         w_prior: float = 0.01,
     ) -> None:
-        self.presence = BetaBernoulli(a_prior_beta, b_prior_beta)
+        self.non_zero_rate = BetaBernoulli(a_prior_beta, b_prior_beta)
         self.magnitude = NormalInverseGamma(m_prior, a_prior_ig, b_prior_ig, w_prior)
 
     @property
     def prior(self) -> dict[str, Any]:
         return {
-            "a_prior_beta": self.presence.prior["a_prior"],
-            "b_prior_beta": self.presence.prior["b_prior"],
+            "a_prior_beta": self.non_zero_rate.prior["a_prior"],
+            "b_prior_beta": self.non_zero_rate.prior["b_prior"],
             **self.magnitude.prior,
         }
 
@@ -138,7 +141,7 @@ class DeltaNormal(ConjugateModel):
         }
 
     def validate(self, statistics: Statistics) -> None:
-        self.presence.validate(self._parts(statistics)[0])
+        self.non_zero_rate.validate(self._parts(statistics)[0])
 
     def fit_priors(self, historical: Data) -> "DeltaNormal":
         """
@@ -160,13 +163,13 @@ class DeltaNormal(ConjugateModel):
         x = np.asarray(historical, dtype=float)
         non_zero = self._non_zero(x)
         self.magnitude.fit_priors(self._magnitude_values(x[non_zero]))
-        self.presence.fit_priors(non_zero.astype(int))
+        self.non_zero_rate.fit_priors(non_zero.astype(int))
         return self
 
     def weighted(self, weight: float) -> "DeltaNormal":
-        a, b = self.presence.prior["a_prior"], self.presence.prior["b_prior"]
+        a, b = self.non_zero_rate.prior["a_prior"], self.non_zero_rate.prior["b_prior"]
         weighted = copy.copy(self)
-        weighted.presence = self.presence.weighted(weight)
+        weighted.non_zero_rate = self.non_zero_rate.weighted(weight)
         weighted.magnitude = self.magnitude.weighted(weight * a / (a + b))
         return weighted
 
@@ -189,17 +192,18 @@ class DeltaNormal(ConjugateModel):
     def posterior_samples(
         self, statistics: Statistics, sim_count: int, rng: np.random.Generator
     ) -> np.ndarray:
-        presence, magnitude = self._parts(statistics)
-        non_zero_rate = self.presence.posterior_samples(presence, sim_count, rng)
-        if magnitude["totals"] == 0:
+        counts, magnitudes = self._parts(statistics)
+        rates = self.non_zero_rate.posterior_samples(counts, sim_count, rng)
+        if magnitudes["totals"] == 0:
             return np.zeros(sim_count)
-        return non_zero_rate * self._magnitude_samples(magnitude, sim_count, rng)
+        return rates * self._magnitude_samples(magnitudes, sim_count, rng)
 
     def posterior_mean(self, statistics: Statistics) -> float:
-        presence, magnitude = self._parts(statistics)
-        if magnitude["totals"] == 0:
+        counts, magnitudes = self._parts(statistics)
+        if magnitudes["totals"] == 0:
             return 0.0
-        return self.presence.posterior_mean(presence) * self._magnitude_mean(magnitude)
+        rate = self.non_zero_rate.posterior_mean(counts)
+        return rate * self._magnitude_mean(magnitudes)
 
     def _non_zero(self, x: np.ndarray) -> np.ndarray:
         return x != 0

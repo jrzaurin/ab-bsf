@@ -19,29 +19,30 @@ class ExponentialBayesianTest(BayesianTest):
       most common ones, and a few are very long.
     - **The standard deviation of the durations is similar to their mean.** Check it
       before using this test, e.g. with ``np.std(durations) / np.mean(durations)``. This
-      is what we got in simulations with 1,000 observations per variant and no real
-      difference:
+      is how often each thing happened in simulations with 1,000 observations per variant
+      and no real difference:
 
-        | Standard deviation / mean | 90% intervals with the real mean | Treatment "95% better" |
+        | Standard deviation / mean | The 90% interval contains the real mean | ``prob_being_best`` of the treatment is above 0.90 |
         | --- | --- | --- |
-        | 0.5 | 100% | 0% |
-        | 1 | 91% | 4% |
-        | 1.3 | 80% | 10% |
-        | 2 | 59% | 19% |
-        | 3 | 41% | 29% |
+        | 0.5 | 100% | 1% |
+        | 1 | 90% | 10% |
+        | 1.3 | 79% | 17% |
+        | 2 | 59% | 26% |
+        | 3 | 41% | 34% |
 
-        The last column is how often ``prob_being_best`` was above 0.95 for the
-        treatment. It should be 5%. Above 1, the results look more certain than they
-        are. Below 1, it is the opposite, and real effects are harder to detect.
+        They should be 90% and 10%. If the ratio is above 1, the results look more
+        certain than they are. If it is below 1, it is the opposite, and real effects are
+        harder to detect.
 
     - If the ratio is not between 0.9 and 1.1 or so, use ``NormalBayesianTest`` on the
-      durations. It was right in all those cases (88% to 91%, and 4% to 5%).
+      durations. It was right in all those cases (89% to 90%, and 10%).
     - All the durations have finished. If you leave out the users who have not bought
       yet, the mean is too low: with a real mean of 20 minutes and only 20 minutes of
       data per user, the average of those who bought is 8.3. This test cannot correct
       it, so give all users enough time, or compare the share who bought within a given
       time with ``BinaryBayesianTest``.
-    - The observations are independent, e.g. one per user. See ``BinaryBayesianTest``.
+    - The observations are independent, e.g. one per user instead of one per session.
+      Otherwise, the results look more certain than they are.
 
     Parameters
     ----------

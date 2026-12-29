@@ -50,8 +50,10 @@ class BetaBernoulli(ConjugateModel):
     The default, $\text{Beta}(0.5, 0.5)$, is the Jeffreys prior. It is worth only one
     user, so the data decides.
 
-    With ``prior_fraction`` (see ``BayesianTest``), $a$ and $b$ are multiplied by the
-    same number so that they add up to the new weight. The prior mean does not change.
+    ``prior_fraction`` (see ``BayesianTest``) reduces the weight of the prior without
+    changing its mean. For example, to make $\text{Beta}(600, 4400)$ worth 200 users
+    instead of 5,000, both parameters are multiplied by $200 / 5000$, which gives
+    $\text{Beta}(24, 176)$. The mean is still 12%.
 
     Parameters
     ----------

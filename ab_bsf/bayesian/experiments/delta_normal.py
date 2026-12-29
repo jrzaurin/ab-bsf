@@ -22,6 +22,8 @@ class DeltaNormalBayesianTest(BayesianTest):
     - With plenty of data, ``NormalBayesianTest`` on all the values, zeros included,
       gives almost the same results. This test is better with few non-zero values, and
       its prior can say how many there are and how big they are separately.
+    - The observations are independent, e.g. one per user instead of one per session.
+      Otherwise, the results look more certain than they are.
 
     Parameters
     ----------

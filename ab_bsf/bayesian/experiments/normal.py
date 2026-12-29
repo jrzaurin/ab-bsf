@@ -24,7 +24,8 @@ class NormalBayesianTest(BayesianTest):
       with ``winsorize``.
     - If most values are 0, use ``DeltaLognormalBayesianTest`` or
       ``DeltaNormalBayesianTest``, unless there is plenty of data.
-    - The observations are independent, e.g. one per user. See ``BinaryBayesianTest``.
+    - The observations are independent. If users have several sessions, use the average of
+      each user. Otherwise, the results look more certain than they are.
 
     Parameters
     ----------

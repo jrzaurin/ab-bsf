@@ -29,6 +29,8 @@ class DeltaLognormalBayesianTest(BayesianTest):
       seed, because they are averages of the samples (see "Posterior mean" in
       ``DeltaLognormal``). ``prob_being_best`` and the credible intervals do not have
       this problem.
+    - The observations are independent, e.g. one per user instead of one per session.
+      Otherwise, the results look more certain than they are.
 
     Parameters
     ----------

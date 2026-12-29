@@ -92,8 +92,10 @@ class GammaPoisson(_GammaModel):
     decides. It also adds 0.1 events to each variant, which only matters if there are
     very few: with 1 event in total, the estimate is 10% too high.
 
-    With ``prior_fraction`` (see ``BayesianTest``), $b$ is set to the new weight, and
-    $a$ is multiplied by the same number as $b$. The prior mean does not change.
+    ``prior_fraction`` (see ``BayesianTest``) reduces the weight of the prior without
+    changing its mean. For example, to make $\text{Gamma}(10000, 5000)$ worth 200 users
+    instead of 5,000, both parameters are multiplied by $200 / 5000$, which gives
+    $\text{Gamma}(400, 200)$. The mean is still 2 purchases per user.
 
     Parameters
     ----------
@@ -205,28 +207,32 @@ class GammaExponential(_GammaModel):
 
     Choosing the prior
     ------------------
-    Read $a$ as the number of durations seen before the experiment, and $b$ as their
-    sum. The prior is then worth $a$ observations, with a mean of about $b / a$ (exactly
-    $b / (a - 1)$, if $a > 1$). For example, $a = 11$ and $b = 300$ is a prior mean of
-    30 minutes.
+    Read $a$ as the number of observations seen before the experiment, e.g. users, and
+    $b$ as the sum of their durations. The prior is then worth $a$ observations, with a
+    mean of $b / (a - 1)$, if $a > 1$. For example, $a = 11$ and $b = 300$ is a prior mean
+    of 30 minutes.
 
-    The default, $\text{Gamma}(0.1, 0.1)$, is very weak, with two exceptions:
+    The default, $\text{Gamma}(0.1, 0.1)$, is worth only 0.1 observations, so the data
+    decides. Be careful in two cases, where the estimate is too high:
 
-    - **Few observations.** The estimate is above the average of the data: about 20%
-      with 5 observations, 10% with 10 and 2% with 50.
-    - **Durations much smaller than 1.** $b$ is in the units of the data, so 0.1 can be
-      a lot. With 100 observations and a mean of 0.001, the estimate is 0.002, twice as
-      much. Use smaller units, e.g. seconds instead of hours, or a smaller ``b_prior``.
+    - **Few observations.** If 5 users take 20 minutes on average, the estimate is 24.4
+      minutes. With 10 users it is 22.0, and with 50, 20.4.
+    - **Very small durations.** The default adds 0.1 to the sum of the durations, in the
+      units of the data. If 100 users take 0.001 hours on average, the sum is 0.1 hours,
+      so the prior doubles it and the estimate is 0.002. To avoid it, use smaller units,
+      e.g. seconds, or a smaller ``b_prior``.
 
-    With ``prior_fraction`` (see ``BayesianTest``), $a$ is set to the new weight, and
-    $b$ is multiplied by the same number as $a$, so $b / a$ does not change.
+    ``prior_fraction`` (see ``BayesianTest``) reduces the weight of the prior without
+    changing its mean. For example, to make $\text{Gamma}(5000, 100000)$ worth 200
+    users instead of 5,000, both parameters are multiplied by $200 / 5000$, which gives
+    $\text{Gamma}(200, 4000)$. The mean is still about 20 minutes.
 
     Parameters
     ----------
     a_prior : float, default 0.1
-        $a$, the number of durations of the prior. It has to be positive.
+        $a$, the number of observations of the prior. It has to be positive.
     b_prior : float, default 0.1
-        $b$, the sum of those durations, in the units of the data. It has to be
+        $b$, the sum of their durations, in the units of the data. It has to be
         positive.
 
     Examples

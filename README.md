@@ -7,8 +7,7 @@
 Bayesian and frequentist A/B testing in one package: plan an experiment, then
 analyse it with whichever school you prefer.
 
-[Documentation](https://jrzaurin.github.io/ab-bsf/). The Bayesian docs are still under
-review.
+[Documentation](https://jrzaurin.github.io/ab-bsf/).
 
 | | Bayesian | Frequentist |
 | --- | --- | --- |

@@ -18,24 +18,24 @@ class PoissonBayesianTest(BayesianTest):
     - **The variance of the counts is similar to their mean.** Check it before using
       this test, e.g. with ``np.var(counts) / np.mean(counts)``. Counts per user are
       often above 1, because some users are much more active than others, and the results
-      then look more certain than they are. This is what we got in simulations with 1,000
-      users per variant and no real difference:
+      then look more certain than they are. This is how often each
+      thing happened in simulations with 1,000 users per variant and no real difference:
 
-        | Variance / mean | 90% intervals with the real mean | Treatment "95% better" |
+        | Variance / mean | The 90% interval contains the real mean | ``prob_being_best`` of the treatment is above 0.90 |
         | --- | --- | --- |
-        | 1 | 90% | 5% |
-        | 1.5 | 82% | 10% |
-        | 2 | 74% | 14% |
-        | 5 | 53% | 24% |
-        | 10 | 39% | 30% |
+        | 1 | 90% | 10% |
+        | 1.5 | 82% | 15% |
+        | 2 | 75% | 19% |
+        | 5 | 54% | 28% |
+        | 10 | 39% | 34% |
 
-        The last column is how often ``prob_being_best`` was above 0.95 for the
-        treatment. It should be 5%.
+        They should be 90% and 10%.
 
     - If the ratio is above 1.2 or so, use ``NormalBayesianTest`` on the counts. It
       estimates the variance from the data, and in the same simulations it was right in
-      all cases (88% to 91%, and 4% to 6%).
-    - The observations are independent, e.g. one per user. See ``BinaryBayesianTest``.
+      all cases (90%, and 9% to 11%).
+    - The observations are independent, e.g. one per user instead of one per session.
+      Otherwise, the results look more certain than they are.
 
     Parameters
     ----------
