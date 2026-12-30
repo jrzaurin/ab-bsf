@@ -1,8 +1,5 @@
-r"""
+"""
 How the variants are compared, from the samples of their posteriors.
-
-All the functions take the same matrix, ``data``, with one row per variant and one
-column per sample.
 
 ``BayesianTest`` takes the samples and calls these functions, so you only need them
 directly if you have your own samples.

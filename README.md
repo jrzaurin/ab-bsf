@@ -123,6 +123,23 @@ return the fitted `statsmodels` model; use `summarise_treatment_effects` to get 
 effects. The reference group defaults to `"control"`, or the first group
 alphabetically.
 
+## Examples
+
+Two experiments from the plan to the decision, each analysed with both schools:
+
+- [Conversion](https://github.com/jrzaurin/ab-bsf/blob/main/examples/conversion.ipynb):
+  what a p-value and a probability of being best tell you about the same data.
+  [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/jrzaurin/ab-bsf/blob/main/examples/conversion.ipynb)
+- [Revenue per visitor](https://github.com/jrzaurin/ab-bsf/blob/main/examples/revenue.ipynb):
+  do more visitors buy, or do the buyers spend more?
+  [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/jrzaurin/ab-bsf/blob/main/examples/revenue.ipynb)
+
+And how to read the output of the regressions, with fixed and mixed effects:
+
+- [Regressions](https://github.com/jrzaurin/ab-bsf/blob/main/examples/regressions.ipynb):
+  what to use when the days are very different from each other.
+  [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/jrzaurin/ab-bsf/blob/main/examples/regressions.ipynb)
+
 ## Development
 
 ```bash
