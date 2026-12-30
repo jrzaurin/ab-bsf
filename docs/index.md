@@ -52,5 +52,22 @@ test.probabs_of_being_best(sim_count=20000, seed=1)
 # {'control': 0.0038, 'treatment': 0.9962}
 ```
 
+## Examples
+
+Two experiments from the plan to the decision, each analysed with both schools:
+
+- [Conversion](https://github.com/jrzaurin/ab-bsf/blob/main/examples/conversion.ipynb):
+  what a p-value and a probability of being best tell you about the same data.
+  [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/jrzaurin/ab-bsf/blob/main/examples/conversion.ipynb)
+- [Revenue per visitor](https://github.com/jrzaurin/ab-bsf/blob/main/examples/revenue.ipynb):
+  do more visitors buy, or do the buyers spend more?
+  [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/jrzaurin/ab-bsf/blob/main/examples/revenue.ipynb)
+
+And how to read the output of the regressions, with fixed and mixed effects:
+
+- [Regressions](https://github.com/jrzaurin/ab-bsf/blob/main/examples/regressions.ipynb):
+  what to use when the days are very different from each other.
+  [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/jrzaurin/ab-bsf/blob/main/examples/regressions.ipynb)
+
 Continue with the [Bayesian](bayesian.md) or [Frequentist](frequentist.md)
 guide, or browse the API reference.
