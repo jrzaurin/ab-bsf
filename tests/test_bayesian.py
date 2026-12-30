@@ -221,3 +221,13 @@ def test_raw_equals_aggregated(likelihood):
     test.add_variant_data("raw", data)
     test.add_variant_data_agg("aggregated", **test.model.summarize(data))
     np.testing.assert_equal(test.data["aggregated"], test.data["raw"])
+
+
+def test_missing_values_raise_a_clear_error():
+    test = DeltaLognormalBayesianTest()
+    with pytest.raises(ValueError, match="missing values"):
+        test.add_variant_data("control", [0, 10, np.nan])
+    with pytest.raises(ValueError, match="missing values"):
+        test.fit_priors([0, 10, 20, np.nan])
+    with pytest.raises(ValueError, match="missing values"):
+        BinaryBayesianTest().add_variant_data_agg("control", 1000, np.nan)

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/logo.svg" alt="ab-bsf logo" width="200">
+  <img src="https://raw.githubusercontent.com/jrzaurin/ab-bsf/main/docs/images/logo.svg" alt="ab-bsf logo" width="200">
 </p>
 
 [![python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue.svg)](https://www.python.org/)
@@ -149,6 +149,19 @@ uv run ./code_style.sh   # ruff, mypy
 uv run zensical serve    # docs at http://localhost:8000
 ```
 
+## To do
+
+Contributions are welcome, for example:
+
+- **More examples:** difference-in-differences, CUPED, and experiments where the
+  same user has several sessions or appears on several days.
+- **Readable representations of the classes** (`__repr__`), e.g. with the prior and
+  the variants of `BinaryBayesianTest`.
+- **Sequential testing:** valid results when the experiment is checked every day,
+  instead of only at the end.
+- **Bayesian regressions**, e.g. with PyMC as an optional dependency: fixed and
+  mixed effects, for revenue and conversion.
+
 ## Acknowledgements
 
 The Bayesian side is inspired by
@@ -159,4 +172,4 @@ data.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/jrzaurin/ab-bsf/blob/main/LICENSE)

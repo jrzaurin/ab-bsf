@@ -19,7 +19,23 @@ __all__ = [
 
 
 def _group_term(group_col: str, reference: str) -> str:
-    return f"C({group_col}, Treatment('{reference}'))"
+    return f"C({group_col}, Treatment({reference!r}))"
+
+
+def _check_missing_in_columns(df: pd.DataFrame, *columns: str | None) -> None:
+    """Without this, the formula drops the rows with missing values silently."""
+    for column in columns:
+        if column is not None and df[column].isna().any():
+            raise ValueError(f"'{column}' cannot have missing values")
+
+
+def _groups_as_text(
+    df: pd.DataFrame, group_col: str, reference_group: str | None
+) -> tuple[pd.DataFrame, str]:
+    """The formula needs text: it does not find a reference such as 0 or False."""
+    # Before converting: as text, "10" goes before "9" and the reference could change
+    reference, _ = resolve_groups(df, group_col, reference_group)
+    return df.assign(**{group_col: df[group_col].astype(str)}), str(reference)
 
 
 def fixed_effects_linear_regression(
@@ -72,6 +88,7 @@ def fixed_effects_linear_regression(
     ----------
     df : pd.DataFrame
         One row per observation, e.g. the output of ``prepare_data_for_analysis``.
+        The columns used cannot have missing values.
     temporal_col : str, default "time_int"
         Column with the time unit.
     metric_col : str, default "revenue"
@@ -106,7 +123,8 @@ def fixed_effects_linear_regression(
     >>> round(effect["estimate"], 3), round(effect["p_value"], 3)
     (0.008, 0.003)
     """
-    ref, _ = resolve_groups(df, group_col, reference_group)
+    _check_missing_in_columns(df, metric_col, temporal_col, group_col, cluster_col)
+    df, ref = _groups_as_text(df, group_col, reference_group)
     formula = f"{metric_col} ~ {_group_term(group_col, ref)} + C({temporal_col})"
     model = smf.ols(formula, data=df)
     if cluster_col is not None:
@@ -174,6 +192,7 @@ def fixed_effects_logistic_regression(
     ----------
     df : pd.DataFrame
         One row per observation, e.g. the output of ``prepare_data_for_analysis``.
+        The columns used cannot have missing values.
     temporal_col : str, default "time_int"
         Column with the time unit.
     metric_col : str, default "conversion"
@@ -204,11 +223,12 @@ def fixed_effects_logistic_regression(
     >>> round(effect["estimate"], 3), round(effect["odds_ratio"], 3)
     (0.07, 1.072)
     """
+    _check_missing_in_columns(df, metric_col, temporal_col, group_col, cluster_col)
     if not df[metric_col].isin([0, 1]).all():
         raise ValueError(f"'{metric_col}' must be 0 or 1, without missing values")
     # The formula would read True/False as two categories and flip the effect
     df = df.assign(**{metric_col: df[metric_col].astype(int)})
-    ref, _ = resolve_groups(df, group_col, reference_group)
+    df, ref = _groups_as_text(df, group_col, reference_group)
     formula = f"{metric_col} ~ {_group_term(group_col, ref)} + C({temporal_col})"
     model = smf.glm(formula, data=df, family=sm.families.Binomial())
     if cluster_col is not None:
@@ -287,15 +307,14 @@ def mixed_effects_linear_regression(
     simulations of conversion with 1 to 9 users per day, it kept the false positives
     at the expected level.
 
-    A mixed logistic regression would give the odds ratio, but ``statsmodels`` only
-    has a Bayesian approximation of it, with no p-values. In the same simulations its
-    intervals were 30-40% too narrow, so it found effects that did not exist 2 to 3
-    times more often than expected. If you need that model, use ``lme4`` in R.
+    A mixed logistic regression would give the odds ratio. It is not included because
+    this function also works for conversion, and with plenty of data per time unit
+    ``fixed_effects_logistic_regression`` gives the odds ratio.
 
     Parameters
     ----------
     df : pd.DataFrame
-        One row per user.
+        One row per user. The columns used cannot have missing values.
     temporal_col : str, default "time_int"
         Column with the time unit.
     metric_col : str, default "revenue"
@@ -327,7 +346,8 @@ def mixed_effects_linear_regression(
     >>> round(effect["estimate"], 3), round(effect["p_value"], 3)
     (0.008, 0.003)
     """
-    ref, _ = resolve_groups(df, group_col, reference_group)
+    _check_missing_in_columns(df, metric_col, temporal_col, group_col)
+    df, ref = _groups_as_text(df, group_col, reference_group)
     model = smf.mixedlm(
         f"{metric_col} ~ {_group_term(group_col, ref)}", df, groups=df[temporal_col]
     )

@@ -195,6 +195,31 @@ def test_regressions_fixed_vs_mixed():
 
 
 @pytest.mark.parametrize(
+    "regression",
+    [
+        fixed_effects_linear_regression,
+        fixed_effects_logistic_regression,
+        mixed_effects_linear_regression,
+    ],
+)
+def test_regressions_accept_numeric_groups(regression):
+    df = make_conversion_data(n_days=3, users_per_day=1000)
+    numeric = df.assign(group=df["group"].map({"control": 9, "treatment": 10}))
+    expected = summarise_treatment_effects(regression(df, "day", "conversion"))
+    result = summarise_treatment_effects(regression(numeric, "day", "conversion"))
+    assert result["10"] == pytest.approx(expected["treatment"])
+
+
+@pytest.mark.parametrize("column", ["conversion", "day", "group", "user"])
+def test_regressions_reject_missing_values(column):
+    df = make_conversion_data(n_days=3, users_per_day=100)
+    df["user"] = np.arange(len(df))
+    df[column] = df[column].where(df.index > 0)  # the first value is missing
+    with pytest.raises(ValueError, match=f"'{column}' cannot have missing values"):
+        fixed_effects_linear_regression(df, "day", "conversion", cluster_col="user")
+
+
+@pytest.mark.parametrize(
     "regression", [fixed_effects_linear_regression, fixed_effects_logistic_regression]
 )
 def test_cluster_col_ignores_repeated_rows(regression):

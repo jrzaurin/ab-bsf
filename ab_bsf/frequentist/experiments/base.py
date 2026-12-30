@@ -26,7 +26,8 @@ class BaseFrequentistTest(ABC):
     power: float
         Target power.
     n2 : int, optional
-        Treatment sample size. Defaults to ``n1 * ratio``.
+        Treatment sample size. Defaults to ``n1 * ratio``. If given, ``ratio`` is
+        ignored and calculated as ``n2 / n1``.
     ratio : float
         Treatment / control size.
     distribution : "normal" | "t"
@@ -52,6 +53,8 @@ class BaseFrequentistTest(ABC):
     ) -> None:
         if n1 <= 0:
             raise ValueError("n1 must be positive")
+        if n2 is not None and n2 <= 0:
+            raise ValueError("n2 must be positive")
         if not 0 < alpha < 1 or not 0 < power < 1:
             raise ValueError("alpha and power must be between 0 and 1")
         if ratio <= 0:
@@ -65,7 +68,7 @@ class BaseFrequentistTest(ABC):
         self.p1 = p1
         self.alpha = alpha
         self.power = power
-        self.ratio = ratio
+        self.ratio = ratio if n2 is None else n2 / n1
         self.n2 = int(n2) if n2 is not None else round(n1 * ratio)
         self.distribution = distribution
         self.test_type = test_type
