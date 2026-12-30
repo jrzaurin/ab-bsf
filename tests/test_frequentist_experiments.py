@@ -90,6 +90,17 @@ def test_continuous_unequal_std():
     assert t.power_given_sample_size(105, n1) == pytest.approx(0.8, abs=0.005)
 
 
+def test_n2_is_the_same_as_its_ratio():
+    with_n2, with_ratio = (
+        ContinuousFrequentistTest(n1=9000, mean1=100, std1=20, **size)
+        for size in ({"n2": 1000}, {"ratio": 1 / 9})
+    )
+    assert with_n2.sample_size_given_power(101) == (18032, 2004)
+    assert with_n2.test_duration(100, mde=0.01) == with_ratio.test_duration(
+        100, mde=0.01
+    )
+
+
 def test_continuous_mde_inverts_power():
     t = ContinuousFrequentistTest(n1=500, mean1=100, std1=10, std2=30, ratio=2.0)
     _, target = t.minimum_detectable_effect()

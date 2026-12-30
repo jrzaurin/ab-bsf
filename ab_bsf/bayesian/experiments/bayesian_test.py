@@ -14,6 +14,11 @@ from ab_bsf.bayesian.models import ConjugateModel
 from ab_bsf.bayesian.models.base import Data
 
 
+def _check_missing_in_data(data: Data) -> None:
+    if np.isnan(np.asarray(data, dtype=float)).any():
+        raise ValueError("The data cannot have missing values")
+
+
 class BayesianTest:
     r"""
     Bayesian test that compares two or more variants, e.g. a control and one or more
@@ -80,7 +85,7 @@ class BayesianTest:
         ----------
         historical : Data
             Raw data, one value per observation, of the same metric as the
-            experiment.
+            experiment. It cannot have missing values, see ``add_variant_data``.
 
         Returns
         -------
@@ -107,6 +112,7 @@ class BayesianTest:
         >>> round(probabilities["treatment"], 2)
         0.99
         """
+        _check_missing_in_data(historical)
         self.model.fit_priors(historical)
         return self
 
@@ -120,11 +126,14 @@ class BayesianTest:
             Name of the variant. The first one added is the reference of the relative
             differences, unless ``evaluate`` is given another.
         data : Data
-            One value per observation, e.g. per user.
+            One value per observation, e.g. per user. It cannot have missing values.
+            If they mean 0, e.g. the user did not buy, replace them first, e.g. with
+            ``fillna(0)``.
         replace : bool, default True
             What to do if the variant already exists: replace its data (True) or add
             the new data to it (False), e.g. when data arrives every day.
         """
+        _check_missing_in_data(data)
         self._store(name, self.model.summarize(data), replace)
 
     def delete_variant(self, name: str) -> None:
@@ -321,6 +330,8 @@ class BayesianTest:
     def _store(self, name: str, statistics: dict[str, Any], replace: bool) -> None:
         if not isinstance(name, str):
             raise TypeError("Variant name has to be a string.")
+        for total in statistics.values():
+            _check_missing_in_data(total)
         self.model.validate(statistics)
         if name not in self.data:
             self.data[name] = statistics
